@@ -42,7 +42,7 @@ save_figs = False # To be used in general for any function or class to save (or 
 save_figs_SSF = False # Do you want to save gaussian fit plots while calculating ssf qtemps? iminuit case only
 fit_saved = False # Not used here, set to false.
 
-use_png_timestamps = True # use timestamps from plot filenames instead of h5 file data timetsamps? # QUIET run 9 onward saves measurement timestamps. Prior runs save FILE timestamps.
+use_png_timestamps = False # use timestamps from plot filenames instead of h5 file data timetsamps? # QUIET run 9 onward saves measurement timestamps. Prior runs save FILE timestamps.
 exclude_temp_sweeps = False # Do you want to exclude the folders that contain data taken during the heater temperature sweep?
 filter_out_bad_RPM_fits = True # filter out bad rpm fits? this doesn't work perfect but helps a bit
 filter_out_bad_SSF_qtemp_fits = True # filter out SSF data that can't be properly fitted for qubit temp calcs?
@@ -69,7 +69,7 @@ tot_num_of_qubits = 6 # Total number of qubits currently at QUIET
 
 # What method or methods do you want to use to calculate qubit temperatures?
 qtemp_method_flags = {"Qtemps_viaRPM": False, "Qtemps_viaSSF_ge_thresh": False, "Qtemps_viaSSF_gmeans_thresh": False, "Qtemps_viaSSF_with_fallback": False,
-                      "combined_studies_Qtemps": False}
+                      "combined_studies_Qtemps": True}
 
 # What analysis plots do you want to make?
 analysis_flags = {"Qtemps_vs_time_viaSSF": True,  "Qtemps_vs_time_viaRPM": False, "Threshold_Check_Qtemps_viaSSF": False, "ge_thresh_check_ssf": False,
@@ -89,8 +89,8 @@ london_flags = {"get_qfreqs_resfreqs_qtemps": False}
 alt_ssf_analysis_flags = {"jupyter_method_Arianna": False, "iminuit_method": False}
 
 # For coherence-qubit temps combined analysis. These flags act on their own, no need to set anything above to True.
-coh_qtemp_ana_flags = {"run_qtemps_section": False, "run_coherence_section": True, "use_cached_qtemp_files": False, "use_cached_coherence_files": True, "create_cached_qtemp_files": False,"create_cached_coherence_files": False, "load_mcp1_temps": True,
-                       "plot_qtemps_t1_ftemps_qfreq": True, "plot_qtemps_coh_qfreq_vs_ftemps": False, "plot_RPM_qtemps_qfreq_fridge_only": False, "plot_SSF_qtemps_qfreq_fridge_only": False,
+coh_qtemp_ana_flags = {"run_qtemps_section": False, "run_coherence_section": False, "use_cached_qtemp_files": False, "use_cached_coherence_files": False, "create_cached_qtemp_files": False,"create_cached_coherence_files": False, "load_mcp1_temps": False,
+                       "plot_qtemps_t1_ftemps_qfreq": False, "plot_qtemps_coh_qfreq_vs_ftemps": False, "plot_RPM_qtemps_qfreq_fridge_only": False, "plot_SSF_qtemps_qfreq_fridge_only": False,
                        "SSF_lims_per_scan_viaSSF": False, "SSF_lims_per_scan_viaRPM": False}
 
 ############################################################################## Set up #######################################################################################################################
@@ -1438,7 +1438,7 @@ elif alt_ssf_analysis_flags["iminuit_method"]:
 
 ################################################### Combined Qubit Temperature Analyses ##########################################################
 #################################### Analyses combining multiple qubit temp methods AND/OR multiple runs #########################################
-run_num_list = [8] # for quiet, start at 5. no qtemp data for run 4. use run 9.2 for run 9c
+run_num_list = [5,6,7,8,9] # for quiet, start at 5. no qtemp data for run 4. use run 9.2 for run 9c
 rpm_temps_by_run = {}      # rpm_temps_by_run[run][qid] = [T_mK, ...]
 rpm_temps_errs_by_run  = {}      # matching errors
 rpm_Pe_by_run = {}      # rpm_Pe_by_run[run][qid] = [P_e, ...]
@@ -1889,12 +1889,14 @@ if qtemp_method_flags["combined_studies_Qtemps"]:
             )
     # --------------------- box and whiskers plots. Per run and per qubit. Separate or together options -------------------
     if comb_analysis_flags["qtemp_box_whisker_allruns_allQs"]:
-        predicted_noise_temps_by_run = { # this object is calculated in AB_Paper_InputLine_Tpred_Analysis.py
-            5: [37.5077, 34.9556, 37.3189, 39.4454, 39.5346, 43.1726],
-            6: [37.5684, 34.9377, 37.3685, 39.4730, 39.5337, 43.1651],
-            7: [22.0920, 20.4590, 21.9967, 23.3610, 23.3953, 25.7452],
-            8: [22.1400, 20.4830, 22.0454, 23.3911, 23.4409, 25.7979],
-            9: [22.0801, 20.4084, 21.9503, 23.3252, np.nan, 25.7131]}
+        # This object is calculated in AB_Paper_InputLine_Tpred_Analysis.py
+        predicted_noise_temps_by_run = {
+            5: [35.5357, 33.1229, 35.3573, 37.3652, 37.4494, 40.8785],
+            6: [35.5930, 33.1060, 35.4042, 37.3912, 37.4485, 40.8714],
+            7: [22.0832, 20.4634, 21.9888, 23.3399, 23.3737, 25.6959],
+            8: [22.1308, 20.4872, 22.0370, 23.3696, 23.4189, 25.7478],
+            9: [22.0477, 20.3910, 21.9191, 23.2795, np.nan, 25.6370],
+        }
 
         have_qtemp_inputs = (comb_analysis_flags["use_cached_qtemp_files"] or (comb_analysis_flags["load_rpm"] and comb_analysis_flags["load_ssf"]))
         if not have_qtemp_inputs:
@@ -1907,7 +1909,7 @@ if qtemp_method_flags["combined_studies_Qtemps"]:
             ssf_g_temps_by_run=ssf_g_temps_by_run,
             ssf_ge_temps_by_run=ssf_ge_temps_by_run,
             qubits_to_plot = [0,1,2,3,4,5],
-            plot_mode="compare_methods", # "hybrid" or "all_ssf" or "compare_methods"
+            plot_mode="hybrid", # "hybrid" or "all_ssf" or "compare_methods"
             ssf_kind="g",
             layout="separate",
             colors=('brown', 'brown', 'brown',

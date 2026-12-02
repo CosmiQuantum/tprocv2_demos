@@ -690,7 +690,6 @@ class T1HistCumulErrPlots:
         print('Plots saved to: ', analysis_folder)
         return std_values, mean_values
 
-
 class OfflineAcquireReplica:
     """
     Offline mirror of QICK Averager acquire() math WITHOUT thresholding:

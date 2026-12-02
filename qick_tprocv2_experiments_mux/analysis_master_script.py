@@ -46,7 +46,7 @@ use_png_timestamps = False
 figure_quality = 100 #ramp this up to like 500 for presentation plots
 final_figure_quality = 600
 
-run_num_list = [8] # options: 4,5,6,7,8,9, 9.2 (run 9c), 9.3 (run 9d), 10
+run_num_list = [4] # options: 4,5,6,7,8,9, 9.2 (run 9c), 9.3 (run 9d), 10
 t1_vals_by_run  = {}
 res_lengths_by_run = {}
 t2r_vals_by_run = {}
@@ -539,9 +539,9 @@ for run_number in run_num_list:
     run_notes = ('Added IR shielding, better cryo terminators, thermalizing with 0dB attenuator ') #please make it brief for the plot
 
     ################################################ 01: Get all data ######################################################
-    res_spec_vs_time = ResonatorFreqVsTime(data_path, plots_path, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates,
-                                           save_figs, fit_saved, signal, run_name, FRIDGE)
-    date_times_res_spec, res_freqs = res_spec_vs_time.run(exp_extension='_ef', use_png_timestamps = use_png_timestamps)
+    # res_spec_vs_time = ResonatorFreqVsTime(data_path, plots_path, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates,
+    #                                        save_figs, fit_saved, signal, run_name, FRIDGE)
+    # date_times_res_spec, res_freqs = res_spec_vs_time.run(exp_extension='_ef', use_png_timestamps = use_png_timestamps)
 
     # q_spec_vs_time = QubitFreqsVsTime(data_path, plots_path, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates,
     #                                   save_figs, fit_saved, signal, run_name, FRIDGE)
@@ -554,14 +554,14 @@ for run_number in run_num_list:
     #                               fit_saved,signal, run_name)
     # date_times_pi_amps, pi_amps = pi_amps_vs_time.run(plot_depths=False)
 
-    # t1_vs_time = T1VsTime(plots_path, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs, fit_saved,
-    #                  signal, run_name, FRIDGE, run_number, per_pt_errs = per_pt_errs_t1)
+    t1_vs_time = T1VsTime(plots_path, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs, fit_saved,
+                     signal, run_name, FRIDGE, run_number, per_pt_errs = per_pt_errs_t1)
     #
     # # For regular t1 data
-    # if per_pt_errs_t1 and process_shots_t1ge: # this will only work if process_shots_t1ge is set to True too
-    #     date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs, res_lengths, rounds_t1 = t1_vs_time.run(return_errs=True, exp_extension = '_ge', process_shots = process_shots_t1ge, return_rnds = True, use_png_timestamps = use_png_timestamps)
-    # else:
-    #     date_times_t1, t1_vals, t1_fit_err, res_lengths, rounds_t1 = t1_vs_time.run(return_errs=True, exp_extension = '_ge', return_rnds = True, use_png_timestamps = use_png_timestamps)
+    if per_pt_errs_t1 and process_shots_t1ge: # this will only work if process_shots_t1ge is set to True too
+        date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs, res_lengths, rounds_t1 = t1_vs_time.run(return_errs=True, exp_extension = '_ge', process_shots = process_shots_t1ge, return_rnds = True, use_png_timestamps = use_png_timestamps)
+    else:
+        date_times_t1, t1_vals, t1_fit_err, res_lengths, rounds_t1 = t1_vs_time.run(return_errs=True, exp_extension = '_ge', return_rnds = True, use_png_timestamps = use_png_timestamps)
 
     # # For active reset t1 data
     # if per_pt_errs_t1 and process_shots_t1ge:  # only works if process_shots_t1ge is True
@@ -569,32 +569,32 @@ for run_number in run_num_list:
     # else:
     #     date_times_t1_act_reset, t1_vals_act_reset, t1_fit_err_act_reset, res_lengths_act_reset = t1_vs_time.run_act_reset(return_errs=True, use_png_timestamps = use_png_timestamps)
 
-    # t2r_vs_time = T2rVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
-    #                         fit_saved, signal, run_name, FRIDGE)
-    # date_times_t2r, t2r_vals, t2r_fit_err, rounds_t2r = t2r_vs_time.run(return_errs=True, t1_vals = t1_vals, return_rnds = True, use_png_timestamps = use_png_timestamps)
-    #
-    # t2e_vs_time = T2eVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
-    #                         fit_saved, signal, run_name, FRIDGE)
-    # date_times_t2e, t2e_vals, t2e_fit_err = t2e_vs_time.run(return_errs=True, t1_vals = t1_vals, use_png_timestamps = use_png_timestamps)
+    t2r_vs_time = T2rVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
+                            fit_saved, signal, run_name, FRIDGE)
+    date_times_t2r, t2r_vals, t2r_fit_err, rounds_t2r = t2r_vs_time.run(return_errs=True, t1_vals = t1_vals, return_rnds = True, use_png_timestamps = use_png_timestamps)
+
+    t2e_vs_time = T2eVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
+                            fit_saved, signal, run_name, FRIDGE)
+    date_times_t2e, t2e_vals, t2e_fit_err = t2e_vs_time.run(return_errs=True, t1_vals = t1_vals, use_png_timestamps = use_png_timestamps)
 
     # ---------------- Store results ----------------
     ## stores data like t1_vals_by_run[6][3], where 6=run number and 3=qubit index (0 based)
-    # t1_vals_by_run[run_number] = t1_vals
-    # t1_errs_by_run[run_number] = t1_fit_err
-    # res_lengths_by_run[run_number] = res_lengths
+    t1_vals_by_run[run_number] = t1_vals
+    t1_errs_by_run[run_number] = t1_fit_err
+    res_lengths_by_run[run_number] = res_lengths
     #
-    # t2r_vals_by_run[run_number] = t2r_vals
-    # t2r_errs_by_run[run_number] = t2r_fit_err
-    # #
-    # t2e_vals_by_run[run_number] = t2e_vals
-    # t2e_errs_by_run[run_number] = t2e_fit_err
+    t2r_vals_by_run[run_number] = t2r_vals
+    t2r_errs_by_run[run_number] = t2r_fit_err
+    #
+    t2e_vals_by_run[run_number] = t2e_vals
+    t2e_errs_by_run[run_number] = t2e_fit_err
     # #
     # qfreq_vals_by_run[run_number] = q_freqs
     # qfreq_errs_by_run[run_number] = qspec_fit_err
     # qfreq_dates_by_run[run_number] = date_times_q_spec
 
-    rspec_vals_by_run[run_number] = res_freqs
-    rspec_dates_by_run[run_number] = date_times_res_spec
+    # rspec_vals_by_run[run_number] = res_freqs
+    # rspec_dates_by_run[run_number] = date_times_res_spec
 
 ######################################## Print QICK soccfg live ###########################################
 # If you want to print out the soccfg QICK output, uncomment this:
@@ -628,7 +628,7 @@ for run_number in run_num_list:
             #plot_t2r = True, plot_t2e = False, plot_rabis_Qtemps = False)
 
 ########################################### 03: Resonator Freqs vs Time Plots ###########################################
-res_spec_vs_time.plot(date_times_res_spec, res_freqs, show_legends, use_global_yaxis = True)
+#res_spec_vs_time.plot(date_times_res_spec, res_freqs, show_legends, use_global_yaxis = True)
 #res_spec_vs_time.plot_res_freqs_multirun(runs = run_num_list,rspec_vals_by_run = rspec_vals_by_run, rspec_dates_by_run = rspec_dates_by_run, rspec_errs_by_run = None, use_global_yaxis=True)
 # ######################################### 04: Qubit Freqs vs Time Plots #############################################
 #q_spec_vs_time.plot_without_errs(date_times_q_spec, q_freqs,show_legends)
@@ -893,7 +893,41 @@ res_spec_vs_time.plot(date_times_res_spec, res_freqs, show_legends, use_global_y
 # dates, t2e_vals, t2e_errs = t2e_distribution_plots.run(t1_vals = t1_vals)
 # t2e_std_values, t2e_mean_values = t2e_distribution_plots.plot(dates, t2e_vals, t2e_errs, show_legends)
 
-# ############################ 12: Save the Key Statistics for This Run to Compare Later #################################
+############################################### Relative Error Histograms for Coherence Metrics ###################################
+t1_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
+    runs=run_num_list,
+    vals_by_run=t1_vals_by_run,
+    errs_by_run=t1_errs_by_run,
+    metric="T1",
+    bins=50,
+    show_median=True,
+    show_cut=False,
+    relative_error_cut=20
+)
+
+t2r_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
+    runs=run_num_list,
+    vals_by_run=t2r_vals_by_run,
+    errs_by_run=t2r_errs_by_run,
+    metric="T2R",
+    bins=50,
+    show_median=True,
+    show_cut=False,
+    relative_error_cut=20
+)
+
+t2e_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
+    runs=run_num_list,
+    vals_by_run=t2e_vals_by_run,
+    errs_by_run=t2e_errs_by_run,
+    metric="T2E",
+    bins=50,
+    show_median=True,
+    show_cut=False,
+    relative_error_cut=20
+)
+
+# ############## 12: Save the Key Statistics for This Run to Compare Later #################################
 # May or may not still work. THis was added by Olivia and used to work before, but Arianna hasn't used it in a while.
 #need to run 00,01, and 08-10 before this to get all of the variables
 # saver = SaveRunData(run_number,FRIDGE, run_notes)

@@ -1058,6 +1058,192 @@ class T1VsTime:
             os.makedirs(out_dir, exist_ok=True)
             plt.savefig(os.path.join(out_dir, f"Q{q + 1}_T1_hist_regular_vs_act_reset_{n_resets}corr.pdf"))
 
+    def plot_relative_error_histograms(
+            self,
+            runs,
+            vals_by_run,
+            errs_by_run,
+            metric="T1",
+            bins=50,
+            relative_error_cut=None,
+            xlim=None,
+            use_global_yaxis=False,
+            log_y=False,
+            show_figs=True,
+            save_figs=True,
+            show_median=False,
+            show_cut=False
+    ):
+        analysis_folder = os.path.join(self.outerFolder_save_plots, "relative_err_hist")
+        self.create_folder_if_not_exists(analysis_folder)
+
+        font = 16
+        colors = ['orange', 'blue', 'purple', 'green', 'brown', 'palevioletred']
+
+        metric_labels = {
+            "T1": r"$T_1$",
+            "T2R": r"$T_2^{\mathrm{Ramsey}}$",
+            "T2E": r"$T_2^{\mathrm{Echo}}$"
+        }
+        metric_label = metric_labels.get(metric, metric)
+
+        relative_errs_by_run = {}
+
+        for run_number in runs:
+
+            if run_number not in vals_by_run or run_number not in errs_by_run:
+                print(f"Run {run_number}: No {metric} data found.")
+                continue
+
+            relative_errs_by_run[run_number] = {}
+
+            # ---------------- Calculate relative errors ----------------
+            for q in range(self.number_of_qubits):
+
+                try:
+                    vals = np.asarray(vals_by_run[run_number][q], dtype=float).flatten()
+                    errs = np.asarray(errs_by_run[run_number][q], dtype=float).flatten()
+                except (KeyError, IndexError):
+                    relative_errs_by_run[run_number][q] = np.array([])
+                    continue
+
+                if len(vals) != len(errs):
+                    print(f"Run {run_number}, Qubit {q + 1}: Values and errors have different lengths.")
+                    relative_errs_by_run[run_number][q] = np.array([])
+                    continue
+
+                valid = (
+                        np.isfinite(vals) &
+                        np.isfinite(errs) &
+                        (vals > 0) &
+                        (errs >= 0)
+                )
+
+                relative_errs = 100 * errs[valid] / vals[valid]
+                relative_errs = relative_errs[np.isfinite(relative_errs)]
+
+                relative_errs_by_run[run_number][q] = relative_errs
+
+            # ---------------- Common histogram bins ----------------
+            valid_arrays = [
+                arr for arr in relative_errs_by_run[run_number].values()
+                if len(arr) > 0
+            ]
+
+            if not valid_arrays:
+                print(f"Run {run_number}: No valid relative errors.")
+                continue
+
+            all_relative_errs = np.concatenate(valid_arrays)
+
+            # ---------------- Adaptive x-axis range ----------------
+            if xlim is None:
+                hist_min = 0
+                hist_max = np.max(all_relative_errs)
+
+                if show_cut and relative_error_cut is not None:
+                    hist_max = max(hist_max, relative_error_cut)
+
+                # Add 5% padding
+                hist_max = hist_max * 1.05 if hist_max > 0 else 1
+            else:
+                hist_min, hist_max = xlim
+
+            bin_edges = np.linspace(hist_min, hist_max, bins + 1)
+
+            # ---------------- Create figure ----------------
+            fig, axes = plt.subplots(2, 3, figsize=(15, 9), sharex=True,
+                                     sharey=use_global_yaxis)
+
+            run_label = "9c" if run_number == 9.2 else run_number
+
+            fig.suptitle(
+                f"{metric_label} Relative Fit Error Distributions, Run {run_label}",
+                fontsize=font + 4
+            )
+
+            for q, ax in enumerate(axes.flatten()):
+
+                relative_errs = relative_errs_by_run[run_number].get(q, np.array([]))
+
+                ax.set_title(f"Qubit {q + 1}", fontsize=font)
+                ax.tick_params(axis='both', labelsize=font - 2)
+                ax.set_xlim(hist_min, hist_max)
+
+                if len(relative_errs) == 0:
+                    ax.text(0.5, 0.5, "No valid data",
+                            transform=ax.transAxes, ha='center', va='center',
+                            fontsize=font)
+                    continue
+
+                ax.hist(relative_errs, bins=bin_edges, color=colors[q],
+                        edgecolor='black', linewidth=0.6, alpha=0.75)
+
+                stats_text = f"N = {len(relative_errs)}"
+
+                # ---------------- Optional median relative error ----------------
+                if show_median:
+                    median_err = np.median(relative_errs)
+
+                    ax.axvline(median_err, color='black', linestyle=':',
+                               linewidth=1.8, label=f"Median rel. err: {median_err:.2f}%")
+
+                # ---------------- Optional proposed quality cut ----------------
+                if show_cut and relative_error_cut is not None:
+                    ax.axvline(relative_error_cut, color='red', linestyle='--',
+                               linewidth=2, label=f"Proposed cut: {relative_error_cut}%")
+
+                    n_rejected = np.sum(relative_errs > relative_error_cut)
+                    pct_rejected = 100 * n_rejected / len(relative_errs)
+
+                    stats_text += (
+                        f"\nRejected: {n_rejected}"
+                        f"\nRejected: {pct_rejected:.2f}%"
+                    )
+
+                # ---------------- Data outside displayed range ----------------
+                n_outside = np.sum(
+                    (relative_errs < hist_min) | (relative_errs > hist_max)
+                )
+
+                if n_outside > 0:
+                    stats_text += f"\nOutside range: {n_outside}"
+
+                ax.text(0.97, 0.95, stats_text, transform=ax.transAxes,
+                        ha='right', va='top', fontsize=font - 3,
+                        bbox=dict(facecolor='white', edgecolor='gray', alpha=0.9))
+
+                if log_y:
+                    ax.set_yscale('log')
+
+                # Only display legend if there are labeled elements
+                handles, labels = ax.get_legend_handles_labels()
+
+                if handles:
+                    ax.legend(loc='upper left', fontsize=font - 4)
+
+                ax.grid(axis='y', alpha=0.2)
+
+            fig.supxlabel("Relative Fit Error (%)", fontsize=font + 2)
+            fig.supylabel("Counts", fontsize=font + 2)
+
+            plt.tight_layout(rect=[0.03, 0.03, 1, 0.94])
+
+            if save_figs:
+                fig.savefig(
+                    os.path.join(
+                        analysis_folder,
+                        f"run{run_label}_{metric}_relative_error_histograms.pdf"
+                    ),
+                    bbox_inches='tight'
+                )
+
+            if show_figs:
+                plt.show()
+
+            plt.close(fig)
+
+        return relative_errs_by_run
 
     def plot_allan_deviation(self, date_times, vals, show_legends, label="T1"):
 

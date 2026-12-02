@@ -9,8 +9,8 @@ from matplotlib.ticker import LinearLocator, FormatStrFormatter
 
 qtemp_noisetemp_plot = True
 extra_noisepwr_calcs = False
-compare_qubit_resonator_nbar = True
-compare_qubit_resonator_Te = True
+compare_qubit_resonator_nbar = False
+compare_qubit_resonator_Te = False
 
 # ------------------------------------------------------------
 # Pre-computed effective qubit temperatures from box plots
@@ -165,8 +165,8 @@ if qtemp_noisetemp_plot:
         "300K": 300.0,
         "50K": 50.0,
         "4K": 4.0,
-        "still": 1.0,
-        "CP": 0.100,
+        "still": 0.7,
+        "CP": 0.120,
         "MXC": 0.010,
     }
 
@@ -181,18 +181,18 @@ if qtemp_noisetemp_plot:
     #
     # Values below are taken from the same batch of VNA measurements:
     #   full measured A11 loss, patch panel -> MCP1       = 80.0 +/- 0.3 dB
-    #   patch-panel cable                                 = 3.40 dB
+    #   patch-panel cable                                 = 3.0 dB
     #   patch panel -> 50 K                               = 4.95 dB
-    #   50 K -> 4 K, labeled A11 4K                      = 2.44 dB
-    #   4 K -> Still/1 K, labeled A11 Still               = 2.08 dB
+    #   50 K -> 4 K                                       = 2.44 dB
+    #   4 K -> Still/1 K                                  = 2.08 dB
     #
-    # Since the approximately 3.4 dB patch-panel cable lies upstream of
+    # Since the approximately 3.0 dB patch-panel cable lies upstream of
     # the new 300 K model boundary, it is excluded from the attenuation
     # used in the thermal-noise calculation.
     #
     # Therefore:
-    #   full A11 input, 300 K fridge feedthrough -> MCP1 = 80.0 - 3.4 = 76.6 dB
-    #   300 K feedthrough -> 50 K                       = 4.95 - 3.4 = 1.55 dB
+    #   full A11 input, 300 K fridge feedthrough -> MCP1 = 80.0 - 3.0 = 77.0 dB
+    #   300 K feedthrough -> 50 K                       = 4.95 - 3.0 = 1.95 dB
     #
     # Index each inter-stage line loss by its colder endpoint.
     # This allows cumulative_after_stage() to include the loss
@@ -206,10 +206,10 @@ if qtemp_noisetemp_plot:
     #   Still/1 K -> CP/100 mK   = 23.5 cm
     #   CP/100 mK -> MXC/10 mK   = 30.5 cm
 
-    A11_total_line_loss_dB = 10.8  # (patch panel to MCP atten) minus (patch panel cable atten) # 14.2-3.4 dB
+    A11_total_line_loss_dB = 11  # (patch panel to MCP atten) minus (patch panel cable atten) # 80-3=77, 77 - 66 in plate atten = 11dB
 
     lineloss_by_stage_until_MCP1_dB = {  # from VNA measurements, 6 GHz
-        "50K": 1.55,  # 4.95 - 3.4 dB # (atten of patch panel to 50K) minus (patch panel cable atten)
+        "50K": 1.95,  # 4.95 - 3.0 dB # (atten of patch panel to 50K) minus (patch panel cable atten)
         "4K": 2.44,
         "still": 2.08,
     }
@@ -225,12 +225,33 @@ if qtemp_noisetemp_plot:
     lineloss_by_stage_until_MCP1_dB["CP"] = A11_remaining_loss_dB * L_still_to_CP_cm / L_lower_total_cm
     lineloss_by_stage_until_MCP1_dB["MXC"] = A11_remaining_loss_dB * L_CP_to_MXC_cm / L_lower_total_cm
 
+    print("\nLine attenuation estimates at 6 GHz:")
+    print(f"300 K feedthrough -> 50 K: {lineloss_by_stage_until_MCP1_dB['50K']:.4f} dB")
+    print(f"50 K -> 4 K: {lineloss_by_stage_until_MCP1_dB['4K']:.4f} dB")
+    print(f"4 K -> Still: {lineloss_by_stage_until_MCP1_dB['still']:.4f} dB")
+    print(f"Still -> Cold Plate ({L_still_to_CP_cm} cm): {lineloss_by_stage_until_MCP1_dB['CP']:.4f} dB")
+    print(f"Cold Plate -> MCP1 ({L_CP_to_MXC_cm} cm): {lineloss_by_stage_until_MCP1_dB['MXC']:.4f} dB")
+    print(f"Total residual line loss: {A11_remaining_loss_dB:.4f} dB")
+    print(f"Total line loss: {sum(lineloss_by_stage_until_MCP1_dB.values()):.4f} dB")
+
+    # Round line losses to one decimal place
+    lineloss_by_stage_until_MCP1_dB = {
+        stage: math.floor(loss_dB * 10 + 0.5) / 10
+        for stage, loss_dB in lineloss_by_stage_until_MCP1_dB.items()
+    }
+    print("\nRounded line attenuation estimates at 6 GHz (for AB paper):")
+    print(f"300 K feedthrough -> 50 K: {lineloss_by_stage_until_MCP1_dB['50K']:.1f} dB")
+    print(f"50 K -> 4 K: {lineloss_by_stage_until_MCP1_dB['4K']:.1f} dB")
+    print(f"4 K -> Still: {lineloss_by_stage_until_MCP1_dB['still']:.1f} dB")
+    print(f"Still -> Cold Plate ({L_still_to_CP_cm} cm): {lineloss_by_stage_until_MCP1_dB['CP']:.1f} dB")
+    print(f"Cold Plate -> MCP1 ({L_CP_to_MXC_cm} cm): {lineloss_by_stage_until_MCP1_dB['MXC']:.1f} dB")
+
     # ------------------------------------------------------------
     # MCP1 -> device line loss by run
     # ------------------------------------------------------------
     # These values are the "Total loss from lines only" estimates for the coaxial lines below MCP1. Measurements by Arianna.
     # Component losses such as the Marki filter and Eccosorbs are already included separately below.
-    # Attenuation is stored as a positive dB magnitude. Runs 5-8 use reported upper-limit estimates.
+    # Attenuation is stored as a positive dB magnitude. QUIET Runs 5-8 use reported upper-limit estimates.
 
     mcp1_to_device_line_loss_by_run_dB = {
         5: 1.50,
@@ -239,6 +260,20 @@ if qtemp_noisetemp_plot:
         8: 1.32,
         9: 1.68 }
 
+    # MCP1-to-device line losses
+    print("\nMCP1-to-device line attenuation at 6 GHz:")
+    for run, loss_dB in mcp1_to_device_line_loss_by_run_dB.items():
+        print(f"Run {run}: {loss_dB:.2f} dB")
+
+    # Round MCP1-to-device line losses to one decimal place
+    mcp1_to_device_line_loss_by_run_dB = {
+        run: math.floor(loss_dB * 10 + 0.5) / 10
+        for run, loss_dB in mcp1_to_device_line_loss_by_run_dB.items()
+    }
+    # Print rounded MCP1-to-device line losses
+    print("\nRounded MCP1-to-device line attenuation at 6 GHz (for AB paper):")
+    for run, loss_dB in mcp1_to_device_line_loss_by_run_dB.items():
+        print(f"Run {run}: {loss_dB:.1f} dB")
     # ------------------------------------------------------------
     # In-plate attenuators and filters by run
     # ------------------------------------------------------------
@@ -299,12 +334,13 @@ if qtemp_noisetemp_plot:
             Te_mK[qi, ri] = 1e3 * Te_K
             Pe_pred[qi, ri] = Pe
 
+    # Predicted noise temperatures in array format by run (for quick copy-pasting in other scripts)
     print("\npredicted_noise_temps_by_run = {")
-    for i, r in enumerate(runs):
-        vals = ", ".join(f"{x:.4f}" for x in Te_mK[:, i])
+    for ri, r in enumerate(runs):
+        vals = ", ".join(f"{x:.4f}" if np.isfinite(x) else "np.nan" for x in Te_mK[:, ri])
         print(f"    {int(r)}: [{vals}],")
     print("}")
-
+        
     print("\nPredicted Te (mK) and Pe (%) by qubit & run (using per-run f_ge):")
     for qi in range(nQ):
         vals = ", ".join([
