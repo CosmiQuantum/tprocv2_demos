@@ -1058,6 +1058,270 @@ class T1VsTime:
             os.makedirs(out_dir, exist_ok=True)
             plt.savefig(os.path.join(out_dir, f"Q{q + 1}_T1_hist_regular_vs_act_reset_{n_resets}corr.pdf"))
 
+    def plot_t1_methods_comparison_all_qubits(
+            self, dates_qick, t1_vals_qick, rounds_qick, dates_offline, t1_vals_offline, rounds_offline,
+            out_dir=None, show_legends=True, sharey=True, show_figs=True, save_figs=True, max_t1=None,
+            title="T1: QICK Avg IQ vs Offline Avg IQ Shots"
+    ):
+        """
+        Compare T1 values extracted from QICK-averaged IQ arrays and
+        offline-averaged raw IQ shots, without QICKLab or thresholding.
+
+        Measurements are matched by timestamp and round number to avoid
+        misalignment due to independently applied quality cuts.
+
+        Returns a dictionary keyed by qubit containing matched T1 values
+        and comparison statistics.
+        """
+
+        if out_dir is None:
+            out_dir = os.path.join(self.outerFolder_save_plots, "offline_vs_QICK_avg")
+        if save_figs:
+            os.makedirs(out_dir, exist_ok=True)
+
+        comp = {}
+
+        # ---------------- Figure settings ----------------
+        font = 16
+        ncols = 3
+        nrows = int(np.ceil(self.number_of_qubits / ncols))
+        fig, axes = plt.subplots(nrows, ncols, figsize=(4.5 * ncols, 3.5 * nrows),
+                                 sharey=sharey, squeeze=False)
+        axes = axes.flatten()
+        fig.suptitle(title, fontsize=font)
+
+        # ---------------- Compare each qubit ----------------
+        for q in range(self.number_of_qubits):
+            ax = axes[q]
+
+            qick_vals = np.asarray(t1_vals_qick.get(q, []), dtype=float)
+            qick_dates = dates_qick.get(q, [])
+            qick_rounds = rounds_qick.get(q, [])
+
+            offline_vals = np.asarray(t1_vals_offline.get(q, []), dtype=float)
+            offline_dates = dates_offline.get(q, [])
+            offline_rounds = rounds_offline.get(q, [])
+
+            # ---------------- Validate array lengths ----------------
+            if not (len(qick_vals) == len(qick_dates) == len(qick_rounds)):
+                raise ValueError(f"Q{q + 1}: QICK values, dates and rounds have different lengths.")
+
+            if not (len(offline_vals) == len(offline_dates) == len(offline_rounds)):
+                raise ValueError(f"Q{q + 1}: Offline values, dates and rounds have different lengths.")
+
+            # ---------------- Match datasets by timestamp and round ----------------
+            qick_keys = [(str(date), int(rnd)) for date, rnd in zip(qick_dates, qick_rounds)]
+            offline_keys = [(str(date), int(rnd)) for date, rnd in zip(offline_dates, offline_rounds)]
+
+            if len(set(qick_keys)) != len(qick_keys):
+                raise ValueError(f"Q{q + 1}: Duplicate QICK measurement keys.")
+
+            if len(set(offline_keys)) != len(offline_keys):
+                raise ValueError(f"Q{q + 1}: Duplicate offline measurement keys.")
+
+            qick_lookup = dict(zip(qick_keys, qick_vals))
+            offline_lookup = dict(zip(offline_keys, offline_vals))
+            common_keys = sorted(set(qick_lookup.keys()) & set(offline_lookup.keys()))
+
+            t1_q = np.asarray([qick_lookup[key] for key in common_keys], dtype=float)
+            t1_o = np.asarray([offline_lookup[key] for key in common_keys], dtype=float)
+
+            # ---------------- Additional quality cuts ----------------
+            valid = np.isfinite(t1_q) & np.isfinite(t1_o) & (t1_q > 0) & (t1_o > 0)
+
+            if max_t1 is not None:
+                valid &= (t1_q <= max_t1) & (t1_o <= max_t1)
+
+            t1_q = t1_q[valid]
+            t1_o = t1_o[valid]
+            matched_keys = [key for key, keep in zip(common_keys, valid) if keep]
+            n = len(t1_q)
+
+            # ---------------- Calculate comparison statistics ----------------
+            delta = t1_o - t1_q  # Sign convention: Offline - QICK
+
+            if n > 0:
+                abs_delta = np.abs(delta)
+                mean_delta = float(np.mean(delta))
+                mean_abs_delta = float(np.mean(abs_delta))
+                rms_delta = float(np.sqrt(np.mean(delta ** 2)))
+                max_abs_delta = float(np.max(abs_delta))
+                relative_delta = 100 * delta / t1_q
+                max_abs_relative_delta = float(np.max(np.abs(relative_delta)))
+                frac_offline_bigger = float(np.mean(delta > 0))
+            else:
+                mean_delta = np.nan
+                mean_abs_delta = np.nan
+                rms_delta = np.nan
+                max_abs_delta = np.nan
+                relative_delta = np.array([])
+                max_abs_relative_delta = np.nan
+                frac_offline_bigger = np.nan
+
+            # ---------------- Store comparison results ----------------
+            comp[q] = {
+                "t1_qick": t1_q,
+                "t1_offline": t1_o,
+                "delta": delta,
+                "abs_delta": np.abs(delta),
+                "relative_delta": relative_delta,
+                "mean_delta": mean_delta,
+                "mean_abs_delta": mean_abs_delta,
+                "rms_delta": rms_delta,
+                "max_abs_delta": max_abs_delta,
+                "max_abs_relative_delta": max_abs_relative_delta,
+                "frac_offline_bigger": frac_offline_bigger,
+                "n_qick": len(qick_vals),
+                "n_offline": len(offline_vals),
+                "n_matched": len(common_keys),
+                "n_overlap": n,
+                "n_unmatched_qick": len(qick_vals) - len(common_keys),
+                "n_unmatched_offline": len(offline_vals) - len(common_keys),
+                "n_removed_by_comparison_cuts": len(common_keys) - n,
+                "dates": [key[0] for key in matched_keys],
+                "rounds": [key[1] for key in matched_keys]
+            }
+
+            # ---------------- Plot ----------------
+            if n > 0:
+                x = np.arange(n)
+
+                ax.plot(x, t1_q, "o-", color="tab:blue", markersize=6,
+                        linewidth=1, label="QICK Avg IQ")
+                ax.plot(x, t1_o, "s--", color="tab:orange", markersize=6,
+                        linewidth=1, label="Offline Avg IQ Shots")
+
+                # Display absolute differences to quantify agreement between methods
+                ax.set_title(
+                    f"Q{q + 1}, Max $|\\Delta T_1|$ = {max_abs_delta:.3g} $\\mu$s\n"
+                    f"Mean $|\\Delta T_1|$ = {mean_abs_delta:.3g} $\\mu$s",
+                    fontsize=font - 4
+                )
+
+            else:
+                ax.set_title(f"Q{q + 1}, no matched data", fontsize=font - 4)
+                ax.text(0.5, 0.5, "No matched data", transform=ax.transAxes, ha="center", va="center")
+
+            ax.set_xlabel("Data Scan Number", fontsize=font + 2)
+            ax.set_ylabel(r"$T_1$ ($\mu$s)", fontsize=font + 2)
+            ax.tick_params(axis="both", labelsize=font + 2)
+            ax.grid(alpha=0.3)
+
+            # ---------------- Print statistics ----------------
+            print(f"\n========== Q{q + 1} ==========")
+            print(f"QICK datasets:               {len(qick_vals)}")
+            print(f"Offline datasets:            {len(offline_vals)}")
+            print(f"Matched datasets:            {len(common_keys)}")
+            print(f"Datasets used:               {n}")
+            print(f"Unmatched QICK datasets:     {comp[q]['n_unmatched_qick']}")
+            print(f"Unmatched offline datasets:  {comp[q]['n_unmatched_offline']}")
+            print(f"Removed by comparison cuts:  {comp[q]['n_removed_by_comparison_cuts']}")
+
+            if n > 0:
+                print(f"Mean difference:             {mean_delta:+.6g} us")
+                print(f"Mean absolute difference:    {mean_abs_delta:.6g} us")
+                print(f"RMS difference:              {rms_delta:.6g} us")
+                print(f"Maximum absolute diff:       {max_abs_delta:.6g} us")
+                print(f"Maximum relative diff:       {max_abs_relative_delta:.6g}%")
+                print(f"Offline > QICK:              {100 * frac_offline_bigger:.2f}%")
+
+        # ---------------- Remove unused axes ----------------
+        for j in range(self.number_of_qubits, len(axes)):
+            fig.delaxes(axes[j])
+
+        # ---------------- Single shared figure legend ----------------
+        legend_added = False
+
+        if show_legends:
+            for ax in axes[:self.number_of_qubits]:
+                handles, labels = ax.get_legend_handles_labels()
+
+                if handles:
+                    fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=font,
+                               frameon=True, edgecolor="black", bbox_to_anchor=(0.5, 0.01))
+                    legend_added = True
+                    break
+
+        fig.tight_layout(rect=[0, 0.08 if legend_added else 0, 1, 0.95])
+
+        # ---------------- Save and show figure ----------------
+        if save_figs:
+            fname = os.path.join(out_dir, "T1_QICK_Avg_IQ_vs_Offline_Avg_IQ_Shots.png")
+            fig.savefig(fname, dpi=self.final_figure_quality, bbox_inches="tight")
+            print(f"\nComparison plot saved to: {fname}")
+
+        if show_figs:
+            plt.show()
+
+        plt.close(fig)
+        # ---------------- Absolute difference vs Data Scan Number ----------------
+        fig_diff, axes_diff = plt.subplots(nrows, ncols, figsize=(4.5 * ncols, 3.5 * nrows),
+                                           sharey=False, squeeze=False)
+        axes_diff = axes_diff.flatten()
+
+        fig_diff.suptitle("Absolute T1 Difference: Offline Avg IQ vs QICK Avg IQ", fontsize=font)
+
+        colors = ['orange', 'blue', 'purple', 'green', 'brown', 'palevioletred']
+
+        for q in range(self.number_of_qubits):
+            ax = axes_diff[q]
+            abs_delta = comp[q]["abs_delta"]
+            mean_abs_delta = comp[q]["mean_abs_delta"]
+            max_abs_delta = comp[q]["max_abs_delta"]
+
+            if len(abs_delta) > 0:
+                x = np.arange(len(abs_delta))
+
+                ax.plot(x, abs_delta, "o-", color=colors[q % len(colors)],
+                        markersize=4, linewidth=1, alpha=0.8)
+
+                # Horizontal line indicating the mean absolute difference
+                ax.axhline(mean_abs_delta, color="black", linestyle="--", linewidth=1.5,
+                           label="Mean absolute difference")
+
+                ax.set_title(f"Q{q + 1}, Max $|\\Delta T_1|$ = {max_abs_delta:.3g} $\\mu$s\n"
+                             f"Mean $|\\Delta T_1|$ = {mean_abs_delta:.3g} $\\mu$s", fontsize=font - 4)
+
+            else:
+                ax.set_title(f"Q{q + 1}, no matched data", fontsize=font - 4)
+                ax.text(0.5, 0.5, "No matched data", transform=ax.transAxes, ha="center", va="center")
+
+            ax.set_xlabel("Data Scan Number", fontsize=font + 2)
+            ax.set_ylabel(r"$|\Delta T_1|$ ($\mu$s)", fontsize=font + 2)
+            ax.tick_params(axis="both", labelsize=font + 2)
+            ax.set_ylim(bottom=0)
+            ax.grid(alpha=0.3)
+
+        # ---------------- Remove unused axes ----------------
+        for j in range(self.number_of_qubits, len(axes_diff)):
+            fig_diff.delaxes(axes_diff[j])
+
+        # ---------------- Single shared legend ----------------
+        legend_added = False
+
+        if show_legends:
+            for ax in axes_diff[:self.number_of_qubits]:
+                handles, labels = ax.get_legend_handles_labels()
+                if handles:
+                    fig_diff.legend(handles, labels, loc="lower center", fontsize=font,
+                                    frameon=True, edgecolor="black", bbox_to_anchor=(0.5, 0.01))
+                    legend_added = True
+                    break
+
+        fig_diff.tight_layout(rect=[0, 0.08 if legend_added else 0, 1, 0.95])
+
+        # ---------------- Save and show figure ----------------
+        if save_figs:
+            fname_diff = os.path.join(out_dir, "T1_QICK_vs_Offline_Absolute_Difference.png")
+            fig_diff.savefig(fname_diff, dpi=self.final_figure_quality, bbox_inches="tight")
+            print(f"\nAbsolute difference plot saved to: {fname_diff}")
+
+        if show_figs:
+            plt.show()
+
+        plt.close(fig_diff)
+        return comp
+
     def plot_relative_error_histograms(
             self,
             runs,

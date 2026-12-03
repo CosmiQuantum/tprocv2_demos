@@ -3,7 +3,9 @@ import os
 from qicklab.analysis.t1 import AnaT1
 from qicklab.analysis.ssf import AnaSSF
 from qicklab.analysis.auto_threshold import AnaAutoThreshold
+from analysis_006_T1_vs_time_plots import T1VsTime
 import matplotlib.pyplot as plt
+from datetime import datetime
 
 def run_qicklab_t1_all_qubits(
     data_dir,
@@ -113,8 +115,12 @@ def run_qicklab_t1_all_qubits(
         good_dir_q = os.path.join(good_dir_base, f"Q{q+1}")
         rej_dir_q = os.path.join(rej_dir_base, f"Q{q+1}")
 
+        good_dir_q = os.path.join(good_dir_q, "good_data")
+        rej_dir_q = os.path.join(rej_dir_q, "bad_data")
+
         if save_plot_t1_round:
             os.makedirs(good_dir_q, exist_ok=True)
+
         if save_rejected_plots:
             os.makedirs(rej_dir_q, exist_ok=True)
 
@@ -187,7 +193,7 @@ def comp_t1_methods_allQs_offline_vs_qicklab(
     """
     Compare:
       - QICKLab shot-based T1 extraction (often rotated+thresholded internally)
-      - Offline shot processing T1 extraction (your method)
+      - Offline shot processing T1 extraction (our method)
 
     Inputs
     ------
@@ -373,5 +379,93 @@ def comp_t1_methods_allQs_offline_vs_qicklab(
         plt.close(fig)
 
         print(f"[T1 summary] Saved comparison plot to: {fname}")
+
+    return comp
+
+def run_t1_comparison_offline_vs_qick_avg(
+        top_folder_dates, plots_path, run_name, run_number, fridge="QUIET",
+        num_of_qubits=6, figure_quality=100, final_figure_quality=200,
+        fit_saved=True, signal="None", per_pt_errs=False, show_legends=False,
+        sharey=True, show_figs=True, save_figs=True, max_t1=None,
+        cutoff_date="2025-10-24_13-58-37"
+    ):
+
+    # ---------------- Select datasets containing both IQ representations ----------------
+    # This cutoff date corresponds to when we started saving T1 shots at QUIET for the AB paper, in run 8
+    cutoff_dt = datetime.strptime(cutoff_date, "%Y-%m-%d_%H-%M-%S")
+
+    comparison_folder_dates = [
+        folder_date for folder_date in top_folder_dates
+        if datetime.strptime(folder_date.rstrip("/").split("/")[-1], "%Y-%m-%d_%H-%M-%S") >= cutoff_dt]
+
+    if not comparison_folder_dates:
+        raise ValueError("No eligible dataset folders found for comparison.")
+
+    print(f"\nAnalyzing {len(comparison_folder_dates)} dataset folders (both shots and Avg datapoints are available):")
+    for folder_date in comparison_folder_dates:
+        print(f"  {folder_date}")
+
+    comparison_out_dir = os.path.join(plots_path, "offline_vs_QICK_avg")
+
+    if save_figs:
+        os.makedirs(comparison_out_dir, exist_ok=True)
+
+    # ---------------- Initialize analysis class ----------------
+    t1_comparison = T1VsTime(
+        outerFolder_save_plots=comparison_out_dir, figure_quality=figure_quality,
+        final_figure_quality=final_figure_quality, number_of_qubits=num_of_qubits,
+        top_folder_dates=comparison_folder_dates, save_figs=False, fit_saved=fit_saved,
+        signal=signal, run_name=run_name, fridge=fridge, run_number=run_number,
+        exp_name="ge", per_pt_errs=per_pt_errs
+    )
+
+    # ---------------- QICK-averaged IQ arrays ----------------
+    print("\nProcessing QICK-averaged IQ arrays...")
+
+    dates_qick, t1_vals_qick, t1_errs_qick, res_lengths_qick, rounds_qick = t1_comparison.run(
+        return_errs=True, exp_extension="_ge", process_shots=False, return_rnds=True
+    )
+
+    # ---------------- Offline-averaged IQ shots ----------------
+    print("\nProcessing offline-averaged IQ shots...")
+
+    dates_offline, t1_vals_offline, t1_errs_offline, I_per_pt_errs, Q_per_pt_errs, res_lengths_offline, rounds_offline = t1_comparison.run(
+        return_errs=True, exp_extension="_ge", process_shots=True, return_rnds=True
+    )
+
+    # ---------------- Compare both processing methods ----------------
+    comp = t1_comparison.plot_t1_methods_comparison_all_qubits(
+        dates_qick=dates_qick, t1_vals_qick=t1_vals_qick, rounds_qick=rounds_qick,
+        dates_offline=dates_offline, t1_vals_offline=t1_vals_offline, rounds_offline=rounds_offline,
+        out_dir=comparison_out_dir, show_legends=show_legends, sharey=sharey,
+        show_figs=show_figs, save_figs=save_figs, max_t1=max_t1
+    )
+
+    # ---------------- Summary across all qubits ----------------
+    print("\n========== ALL QUBITS: COMPARISON SUMMARY ==========")
+
+    for q in range(num_of_qubits):
+        results = comp[q]
+        print(f"Q{q + 1}: N = {results['n_overlap']}, "
+              f"Mean diff = {results['mean_delta']:+.6g} us, "
+              f"Max abs diff = {results['max_abs_delta']:.6g} us")
+
+    print("\n========== MEDIAN T1 COMPARISON ==========")
+
+    for q in range(num_of_qubits):
+        t1_qick = comp[q]["t1_qick"]
+        t1_offline = comp[q]["t1_offline"]
+
+        if len(t1_qick) == 0:
+            continue
+
+        median_qick = np.median(t1_qick)
+        median_offline = np.median(t1_offline)
+
+        median_diff = median_offline - median_qick
+
+        print(f"Q{q + 1}: QICK median = {median_qick:.6f} us, "
+              f"Offline median = {median_offline:.6f} us, "
+              f"Median diff = {median_diff:+.6g} us, ")
 
     return comp

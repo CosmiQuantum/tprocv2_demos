@@ -5,7 +5,8 @@ from analysis_006_T1_vs_time_plots import T1VsTime
 from analysis_009_T1_hist_cumul_err_plots import T1HistCumulErrPlots
 from analysis_001_plot_all_RR_h5 import PlotAllRR
 from expt_config import expt_cfg, list_of_all_qubits, tot_num_of_qubits, FRIDGE
-from analysis_t1_qicklab_vs_offlineQick_funcs import comp_t1_methods_allQs_offline_vs_qicklab, run_qicklab_t1_all_qubits
+from analysis_t1_qicklab_vs_offlineQick_funcs import comp_t1_methods_allQs_offline_vs_qicklab, run_qicklab_t1_all_qubits, run_t1_comparison_offline_vs_qick_avg
+
 ###################################################### Set These #######################################################
 save_figs = True
 fit_saved = True
@@ -14,209 +15,101 @@ signal = 'None'
 run_number = 8
 num_of_qubits = 6
 figure_quality = 100 #ramp this up to like 500 for presentation plots
-final_figure_quality = 200
-saved_shots_t1ge = True # used for non-Qicklab analysis, where we can decide to process shots offline or just use QICK avg IQ arrays
-per_pt_errs = True
-
-t1_analysis_flags = {"load_t1_data_tprocv2": True, "Qicklab_T1_processing_allQs": True, "plot_RR_data": False, "t1_vs_time_plots": False, "t1_hists": False,
-                     "t1_qicklab_vs_offline_shots": True}
-
-if run_number == 8:
-    run_name = "run8\ABpaperdata3rdbatch_21dB_DACatten_Q1to6_t1shots_optional"
-        # 'run8/6transmon/round_robin/AB_paper_datadump_for_analysis' # AB_paper_datadump_T1_Analysis
-    data_path = fr"C:\Users\Arianna\Documents\Grad\Research\CosmicQ\QUIET\{run_name}"
-        #f'/data/QICK_data/{run_name}'
-    plots_path = data_path
-
-    save_bad_t1plts_dir = r"C:\Users\Arianna\Documents\Grad\Research\CosmicQ\QUIET\run8\ABpaperdata3rdbatch_21dB_DACatten_Q1to6_t1shots_optional\t1_ge_analysis"
-
-    top_folder_dates = ["2025-10-27_22-04-57"]
-
-    # all of run 8 thus far, located in AB_paper_datadump_for_analysis
-    # top_folder_dates = [
-    #     "2025-10-19_11-09-32",
-    #     "2025-10-19_12-05-25",
-    #     "2025-10-19_19-43-00",
-    #     "2025-10-19_20-25-18",
-    #     "2025-10-20_12-10-19",
-    #     "2025-10-23_00-49-28",
-    #     "2025-10-23_14-47-22",
-    #     "2025-10-24_13-58-37",
-    #     "2025-10-27_14-15-40",
-    #     "2025-10-27_14-24-29",
-    #     "2025-10-27_22-04-57",
-    #     "2025-10-28_21-57-47",
-    #     "2025-10-29_18-38-25",
-    #     "2025-10-29_23-48-45",
-    #     "2025-10-31_01-54-57",
-    #     "2025-10-31_20-40-11",
-    #     "2025-11-01_12-54-55"
-    # ]
-
-    # # when saving t1 shots + avg IQ data started
-    # top_folder_dates = [
-    #                     "2025-10-24_13-58-37",
-    #                     "2025-10-27_14-15-40",
-    #                     "2025-10-27_14-24-29",
-    #                     "2025-10-27_22-04-57"]
-
-elif run_number == 7:
-    run_name = 'run7/6transmon/round_robin_benchmark/AB_paper_data'
-    data_path = f'/data/QICK_data/{run_name}'
-    plots_path = data_path
-
-    # all dates:
-    top_folder_dates = ["2025-07-19_08-34-39",
-                        "2025-07-19_16-16-14",
-                        "2025-07-19_16-56-45",
-                        "2025-07-19_23-11-39",
-                        "2025-07-20_06-33-03" ]
-
-elif run_number == 6:
-    run_name = 'run6/6transmon'
-    data_path = f'/exp/cosmiq/data/QUIET/QICK_data/{run_name}'
-    plots_path = data_path
-
-    # all dates:
-    top_folder_dates = [
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-02-21",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-02-22",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-02-23",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-02-24",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-02-26",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-02-28",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-03-01",
-    "ge_round_robin_presciencerun_data/ge_coherence_data/2025-03-02"]
-
-
-    # add TLS_Comprehensive_Study/ before each of the ones below
-    # "source_off_detuning_17MHz_Q1_substudy1/2025-05-15_14-47-38",
-    # "source_off_detuning_17MHz_Q1_substudy1/2025-05-15_18-08-15",
-    # "source_off_detuning_17MHz_Q1_substudy1/2025-05-15_22-02-12",
-    # "source_off_detuning_17MHz_Q1_substudy1/2025-05-16_01-28-20",
-    # "source_off_detuning_17MHz_Q1_substudy1/2025-05-16_04-49-59",
-    # "source_off_detuning_17MHz_Q1_substudy1/2025-05-16_08-13-47",
-    #
-    # "source_off_detuning_24MHz_Q1_substudy1/2025-05-15_11-19-50",
-    # "source_off_detuning_24MHz_Q1_substudy1/2025-05-15_18-35-56",
-    #
-    # "source_off_post_temperature_sweep_substudy1/2025-05-14_19-25-55",
-    # "source_off_post_temperature_sweep_substudy1/2025-05-14_22-50-51",
-    # "source_off_post_temperature_sweep_substudy1/2025-05-15_02-29-34",
-    # "source_off_post_temperature_sweep_substudy1/2025-05-15_05-50-12",
-    # "source_off_post_temperature_sweep_substudy1/2025-05-15_09-13-30",
-    #
-    # "source_off_substudy1/2025-04-15_21-24-46",
-    #
-    # "source_off_substudy2/2025-04-16_11-47-09",
-    # "source_off_substudy2/2025-04-16_12-51-09",
-    # "source_off_substudy2/2025-04-16_17-50-00",
-    # "source_off_substudy2/2025-04-16_22-47-49",
-    # "source_off_substudy2/2025-04-17_03-42-36",
-    # "source_off_substudy2/2025-04-17_08-42-24",
-    #
-    # "source_off_substudy3/2025-04-17_12-28-37",
-    # "source_off_substudy3/2025-04-17_17-22-46",
-    # "source_off_substudy3/2025-04-17_22-16-39",
-    # "source_off_substudy3/2025-04-18_01-45-53",
-    # "source_off_substudy3/2025-04-18_06-40-55",
-    #
-    # "source_off_substudy4/2025-04-18_11-59-33",
-    # "source_off_substudy4/2025-04-18_16-56-58",
-    # "source_off_substudy4/2025-04-18_21-51-13",
-    # "source_off_substudy4/2025-04-19_02-45-41",
-    # "source_off_substudy4/2025-04-19_07-39-57",
-    # "source_off_substudy4/2025-04-19_12-34-26",
-    # "source_off_substudy4/2025-04-19_17-48-44",
-    # "source_off_substudy4/2025-04-19_22-43-02",
-    # "source_off_substudy4/2025-04-20_03-37-50",
-    # "source_off_substudy4/2025-04-20_08-32-36",
-    # "source_off_substudy4/2025-04-20_13-26-47",
-    # "source_off_substudy4/2025-04-20_18-25-13",
-    # "source_off_substudy4/2025-04-20_23-25-04",
-    # "source_off_substudy4/2025-04-21_04-23-31",
-    #
-    # "source_off_substudy5/2025-05-04_20-56-05",
-    # "source_off_substudy5/2025-05-04_23-28-05",
-    # "source_off_substudy5/2025-05-05_03-03-40",
-    # "source_off_substudy5/2025-05-05_06-40-15",
-    # "source_off_substudy5/2025-05-05_10-18-53",
-    # "source_off_substudy5/2025-05-05_13-57-22",
-    # "source_off_substudy5/2025-05-05_17-34-21",
-    # "source_off_substudy5/2025-05-05_21-18-14",
-    # "source_off_substudy5/2025-05-06_02-18-57",
-    #
-    # "source_off_substudy6/2025-05-06_11-30-17",
-    # "source_off_substudy6/2025-05-06_14-50-55",
-    # "source_off_substudy6/2025-05-06_18-14-29",
-    # "source_off_substudy6/2025-05-06_21-35-26",
-    # "source_off_substudy6/2025-05-07_01-00-14",
-    # "source_off_substudy6/2025-05-07_04-23-45",
-    # "source_off_substudy6/2025-05-07_07-46-44",
-    # "source_off_substudy6/2025-05-07_11-09-17",
-    # "source_off_substudy6/2025-05-07_14-30-29",
-    # "source_off_substudy6/2025-05-07_17-50-59",
-    # "source_off_substudy6/2025-05-07_21-13-50",
-    # "source_off_substudy6/2025-05-08_00-36-15",
-    # "source_off_substudy6/2025-05-08_03-56-41",
-    # "source_off_substudy6/2025-05-08_07-19-10",
-    # "source_off_substudy6/2025-05-08_11-53-46"]
-
-elif run_number == 5:
-    run_name = 'run5/6transmon/Official_Round_Robin_Data_run5/CoolDown_Dec9_to_Dec20'
-    data_path = f'/data/QICK_data/{run_name}'
-    plots_path = data_path
-
-    # all dates:
-    top_folder_dates = [ # Condensing started 12/8/2024
-                        "2024-12-09",
-                        "2024-12-10",
-                        "2024-12-11",
-                        "2024-12-12",
-                        "2024-12-13",
-                        "2024-12-14",
-                        "2024-12-15",
-                        "2024-12-16",
-                        "2024-12-17",
-                        "2024-12-18",
-                        "2024-12-19",
-                        "2024-12-20"]
-elif run_number == 4:
-    run_name = 'run4/6transmon/Official_run4_RR_Data_which_started_Nov21'
-    data_path = f'/data/QICK_data/{run_name}'
-    plots_path = data_path
-
-    # all dates:
-    top_folder_dates = [
-                        "2024-11-21",
-                        "2024-11-23",
-                        "2024-11-24",
-                        "2024-11-25",
-                        "2024-12-09",
-                        "2024-12-10"]
+final_figure_quality = 600
 
 FRIDGE = "QUIET"
 run_notes = ('Added IR shielding, better cryo terminators, thermalizing with 0dB attenuator ') #please make it brief for the plot
+use_png_timestamps = False
+
+# Note: to run t1_qicklab_vs_offline_shots, you don't need load_t1_data_tprocv2, it internally runs it for the comparison
+# load_t1_data_tprocv2 is used for making histograms or T1 vs time plots
+t1_analysis_flags = {"load_t1_data_tprocv2": False, "Qicklab_T1_processing_allQs": False, "plot_RR_data": False, "t1_vs_time_plots": False, "t1_hists": False,
+                     "t1_qicklab_vs_offline_shots": False, "t1_offline_shots_vs_QICK_Avg": True}
+
+if run_number == 8:
+    process_shots_t1ge = True
+    per_pt_errs_t1 = True
+    run_name = "run8/6transmon/round_robin"
+    data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}"  # CEPH
+    plots_path = "/home/acolonce/Documents/analysis/coherence/t1_shots_analysis"  # cosmiqserver01
+
+    # all of run 8 data
+    top_folder_dates = [
+        "AB_Paper_Data_24hrs/2025-10-19_11-09-32",  # only T1 shots, no T1 QICK-averaged IQ data
+        "AB_Paper_Data_24hrs/2025-10-19_12-05-25",  # only T1 shots, no T1 QICK-averaged IQ data
+        "AB_Paper_Data_24hrs/2025-10-19_19-43-00",  # only T1 shots, no T1 QICK-averaged IQ data
+        "AB_Paper_Data_24hrs/2025-10-19_20-25-18",  # only T1 shots, no T1 QICK-averaged IQ data
+        "AB_Paper_Data_24hrs/2025-10-20_12-10-19",  # only T1 shots, no T1 QICK-averaged IQ data
+
+        "ABpaperdata2ndbatch_21dB_DACatten_Q1to5/2025-10-23_00-49-28",  # only T1 shots, no T1 QICK-averaged IQ data
+
+        "ABpaperdata3rdbatch_21dB_DACatten_Q1to5/2025-10-23_14-47-22",  # only T1 shots, no T1 QICK-averaged IQ data
+        # "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_not1shots/2025-10-24_01-41-30",  # no T1 shots saved, only QICK averaged IQ data. Leave commented out if you want to analyze shots only
+        "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_t1shots_optional/2025-10-24_13-58-37",
+        # From this point forward, both T1 shots and averaged IQ arrays were saved
+        "ABpaperdata3rdbatch_21dB_DACatten_Q6_t1shots_optional/2025-10-27_14-15-40",
+        "ABpaperdata3rdbatch_21dB_DACatten_Q6_t1shots_optional/2025-10-27_14-24-29",
+        "ABpaperdata3rdbatch_21dB_DACatten_Q1to6_t1shots_optional/2025-10-27_22-04-57",
+
+        "ABpaperdata_21dB_DACatten_Q1to6_t1shots_optional_newopt/2025-10-28_21-57-47",
+        "ABpaperdata_21dB_DACatten_Q1to6_t1shots_optional_newopt/2025-10-29_18-38-25",
+        "ABpaperdata_21dB_DACatten_Q1to6_t1shots_optional_newopt/2025-10-29_23-48-45",
+
+        "18dB_DAC_testdata_allQs_exceptQ4/2025-10-31_01-54-57",
+
+        "19dB_DAC_testdata_allQs/2025-10-31_20-40-11",
+        "19dB_DAC_testdata_allQs/2025-11-01_12-54-55",
+    ]
+
+    # All run 8 qubit temperature sweep data except the 200mK dataset bc no qubits visible
+    # top_folder_dates = [
+    #     "temperature_sweep_run8_25dBDAC_onechan_day1/2025-11-18_08-39-37",
+    #     "temperature_sweep_run8_25dBDAC_onechan_day1/2025-11-18_09-02-01",
+    #     "temperature_sweep_run8_25dBDAC_onechan_day1/2025-11-18_12-40-59",
+    #     "temperature_sweep_run8_25dBDAC_onechan_day1/2025-11-18_14-26-01",
+    #     "temperature_sweep_run8_25dBDAC_onechan_day1/2025-11-18_14-48-11",
+    #
+    #     "temperature_sweep_run8_25dBDAC_onechan_day2/2025-11-19_08-04-25",
+    #     "temperature_sweep_run8_25dBDAC_onechan_day2/2025-11-19_11-00-00",
+    #     "temperature_sweep_run8_25dBDAC_onechan_day2/2025-11-19_11-27-04",
+    #
+    #     "temperature_sweep_run8_25dBDAC_onechan_day3/2025-11-20_07-31-49",
+    #
+    #     "temp_sweep_run8_25dBDAC_onechan_day4_175mK/2025-11-21_08-01-57",
+    #     "temp_sweep_run8_25dBDAC_onechan_day4_175mK/2025-11-21_08-33-09",
+    #     "temp_sweep_run8_25dBDAC_onechan_day4_175mK/2025-11-21_08-45-17",
+    #     "temp_sweep_run8_25dBDAC_onechan_day4_175mK/2025-11-21_08-54-05"]
 
 ############################################### Get all data #########################################################
 if t1_analysis_flags["load_t1_data_tprocv2"]:
-    t1_vs_time = T1VsTime(figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs, fit_saved,
-                     signal, run_name, FRIDGE, run_number, per_pt_errs = per_pt_errs)
-    if saved_shots_t1ge:
-        if per_pt_errs:
-            print(f'Analyzing T1 data using tprocv2 functions. Processing shots and returning per-point errs too.')
-            date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs = t1_vs_time.run(return_errs=True, exp_extension = '_ge', saved_shots = saved_shots_t1ge)
-            offline_tuple = (date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs)
-            # print('t1 vals', t1_vals[0])
+    t1_vs_time = T1VsTime(plots_path, figure_quality, final_figure_quality, tot_num_of_qubits,
+                         top_folder_dates, save_figs, fit_saved, signal, run_name, FRIDGE,
+                         run_number, per_pt_errs=per_pt_errs_t1)
+
+    if process_shots_t1ge:
+        if per_pt_errs_t1:
+            print("Analyzing T1 data using tprocv2 functions. Processing shots and returning per-point errs too.")
         else:
-            print(f'Analyzing T1 data using tprocv2 functions. Processing shots but not returning per-point errs.')
-            date_times_t1, t1_vals, t1_fit_err, _, _ = t1_vs_time.run(return_errs=True, exp_extension='_ge', saved_shots=saved_shots_t1ge)
-            I_per_pt_errs = None
-            Q_per_pt_errs = None
-            offline_tuple = (date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs)
+            print("Analyzing T1 data using tprocv2 functions. Processing shots without per-point errs.")
+
+        date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs, res_lengths, rounds_t1 = t1_vs_time.run(
+            return_errs=True, exp_extension="_ge", process_shots=True,
+            return_rnds=True, use_png_timestamps=use_png_timestamps)
+
+        if not per_pt_errs_t1:
+            I_per_pt_errs, Q_per_pt_errs = None, None
+
+        offline_tuple = (date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs)
+
     else:
-        print(f'Analyzing T1 data using tprocv2 functions. Processing QICK Avg IQ data, not shots.')
-        date_times_t1, t1_vals, t1_fit_err= t1_vs_time.run(return_errs=True,exp_extension='_ge',saved_shots=saved_shots_t1ge)
+        print("Analyzing T1 data using tprocv2 functions. Processing QICK Avg IQ data, not shots.")
+
+        date_times_t1, t1_vals, t1_fit_err, res_lengths, rounds_t1 = t1_vs_time.run(
+            return_errs=True, exp_extension="_ge", process_shots=False,
+            return_rnds=True, use_png_timestamps=use_png_timestamps)
+
+        I_per_pt_errs, Q_per_pt_errs = None, None
+        offline_tuple = None
 
 ########################################  Plot All Individual Data Plots ###########################################
 # from tprocv2_demos.qick_tprocv2_experiments_mux.socProxy import makeProxy
@@ -242,15 +135,13 @@ if t1_analysis_flags["plot_RR_data"]:
 
 ################################################# T1 vs Time Plots #################################################
 if t1_analysis_flags["t1_vs_time_plots"]:
-    # t1_vs_time.plot_without_errs(date_times_t1, t1_vals, show_legends)
     t1_vs_time.plot_with_errs(date_times_t1, t1_vals, t1_fit_err, show_legends)
-    # t1_vs_time.plot_with_errs_single_plot(date_times_t1, t1_vals, t1_fit_err, show_legends=True)
 
 ############################################### T1 hist/cumul/err Plots #############################################
 if t1_analysis_flags["t1_hists"]:
     t1_distribution_plots = T1HistCumulErrPlots(figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates,
                                                 save_figs, fit_saved, signal, data_path, plots_path, run_name, run_notes, run_number, fridge=FRIDGE)
-    dates, t1_vals, t1_errs = t1_distribution_plots.run(exp_extension="_ge", saved_shots = saved_shots_t1ge)
+    dates, t1_vals, t1_errs = t1_distribution_plots.run(exp_extension="_ge", saved_shots = process_shots_t1ge)
     t1_std_values, t1_mean_values = t1_distribution_plots.plot(dates, t1_vals, t1_errs, show_legends)
 
 ###############################################  QICKLab shot-based T1 (with thresholding option) ############################
@@ -274,7 +165,7 @@ if t1_analysis_flags["Qicklab_T1_processing_allQs"]:
     max_t1_keep = 100
     rounds = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
 
-    save_good_t1plts_dir = save_bad_t1plts_dir
+    save_good_t1plts_dir = plots_path
     
     qicklab_out = run_qicklab_t1_all_qubits(
         data_dir=data_dir,
@@ -287,21 +178,32 @@ if t1_analysis_flags["Qicklab_T1_processing_allQs"]:
         do_thresholding=do_thresholding,   
         iminuit_method_t1fit=iminuit_method_t1fit,
         selected_rounds=rounds,
-        per_pt_errs = per_pt_errs,
+        per_pt_errs = per_pt_errs_t1,
         plot_threshold=plot_threshold,               # or True if you want SSF/auto-thresh plots
         save_plot_t1_round=plot_t1_round,     # save plots for ACCEPTED rounds (no show)
         save_rejected_plots=save_rejected_plots,  # save plots for REJECTED rounds above max_t1_keep
         save_plt_dir = save_good_t1plts_dir,
-        rejected_plots_dir=save_bad_t1plts_dir,
+        rejected_plots_dir=plots_path,
         max_t1_keep=max_t1_keep,
         verbose=verbose,
     )
 ################################## Comparing Offline T1 shots vs Qicklab Processed Shots with Thresholding #############
 if t1_analysis_flags["t1_qicklab_vs_offline_shots"]:
     comp = comp_t1_methods_allQs_offline_vs_qicklab(
-        qicklab_out=qicklab_out,  # from your QICKLab runner (shots+thresholding)
-        offline_tuple=offline_tuple,  # from your offline processing run()
+        qicklab_out=qicklab_out,  # from the QICKLab runner (shots+thresholding)
+        offline_tuple=offline_tuple,  # from the offline processing run()
         out_dir=r"C:\Users\Arianna\Documents\Grad\Research\CosmicQ\QUIET\run8\ABpaperdata3rdbatch_21dB_DACatten_Q1to6_t1shots_optional\t1_ge_analysis",
         save_comp_results_plot=save_figs,
         max_t1 = max_t1_keep
+    )
+
+################################## Comparing Offline Averaged IQ Shots vs QICK Averaged IQ ##################################
+if t1_analysis_flags["t1_offline_shots_vs_QICK_Avg"]:
+    comp_offline_vs_qick = run_t1_comparison_offline_vs_qick_avg(
+        top_folder_dates=top_folder_dates, plots_path=plots_path,
+        run_name=run_name, run_number=run_number, fridge=FRIDGE,
+        num_of_qubits=num_of_qubits, figure_quality=figure_quality,
+        final_figure_quality=final_figure_quality, fit_saved=fit_saved,
+        signal=signal, per_pt_errs=False, show_legends=False,
+        sharey=True, show_figs=True, save_figs=save_figs, max_t1=None
     )

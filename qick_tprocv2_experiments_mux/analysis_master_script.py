@@ -46,7 +46,7 @@ use_png_timestamps = False
 figure_quality = 100 #ramp this up to like 500 for presentation plots
 final_figure_quality = 600
 
-run_num_list = [4] # options: 4,5,6,7,8,9, 9.2 (run 9c), 9.3 (run 9d), 10
+run_num_list = [8] # options: 4,5,6,7,8,9, 9.2 (run 9c), 9.3 (run 9d), 10
 t1_vals_by_run  = {}
 res_lengths_by_run = {}
 t2r_vals_by_run = {}
@@ -334,7 +334,7 @@ for run_number in run_num_list:
             "ABpaperdata2ndbatch_21dB_DACatten_Q1to5/2025-10-23_00-49-28",  # only T1 shots, no T1 QICK-averaged IQ data
 
             "ABpaperdata3rdbatch_21dB_DACatten_Q1to5/2025-10-23_14-47-22",  # only T1 shots, no T1 QICK-averaged IQ data
-            # "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_not1shots/2025-10-24_01-41-30",  # no T1 shots saved, only QICK averaged IQ data. Leave commented out. Need to debug script to incorporate this
+            # "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_not1shots/2025-10-24_01-41-30",  # no T1 shots saved, only QICK averaged IQ data. Leave commented out if you want to analyze shots only
             "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_t1shots_optional/2025-10-24_13-58-37", # From this point forward, both T1 shots and averaged IQ arrays were saved
             "ABpaperdata3rdbatch_21dB_DACatten_Q6_t1shots_optional/2025-10-27_14-15-40",
             "ABpaperdata3rdbatch_21dB_DACatten_Q6_t1shots_optional/2025-10-27_14-24-29",
@@ -569,13 +569,13 @@ for run_number in run_num_list:
     # else:
     #     date_times_t1_act_reset, t1_vals_act_reset, t1_fit_err_act_reset, res_lengths_act_reset = t1_vs_time.run_act_reset(return_errs=True, use_png_timestamps = use_png_timestamps)
 
-    t2r_vs_time = T2rVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
-                            fit_saved, signal, run_name, FRIDGE)
-    date_times_t2r, t2r_vals, t2r_fit_err, rounds_t2r = t2r_vs_time.run(return_errs=True, t1_vals = t1_vals, return_rnds = True, use_png_timestamps = use_png_timestamps)
-
-    t2e_vs_time = T2eVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
-                            fit_saved, signal, run_name, FRIDGE)
-    date_times_t2e, t2e_vals, t2e_fit_err = t2e_vs_time.run(return_errs=True, t1_vals = t1_vals, use_png_timestamps = use_png_timestamps)
+    # t2r_vs_time = T2rVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
+    #                         fit_saved, signal, run_name, FRIDGE)
+    # date_times_t2r, t2r_vals, t2r_fit_err, rounds_t2r = t2r_vs_time.run(return_errs=True, t1_vals = t1_vals, return_rnds = True, use_png_timestamps = use_png_timestamps)
+    #
+    # t2e_vs_time = T2eVsTime(plots_path, run_number, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
+    #                         fit_saved, signal, run_name, FRIDGE)
+    # date_times_t2e, t2e_vals, t2e_fit_err = t2e_vs_time.run(return_errs=True, t1_vals = t1_vals, use_png_timestamps = use_png_timestamps)
 
     # ---------------- Store results ----------------
     ## stores data like t1_vals_by_run[6][3], where 6=run number and 3=qubit index (0 based)
@@ -583,12 +583,12 @@ for run_number in run_num_list:
     t1_errs_by_run[run_number] = t1_fit_err
     res_lengths_by_run[run_number] = res_lengths
     #
-    t2r_vals_by_run[run_number] = t2r_vals
-    t2r_errs_by_run[run_number] = t2r_fit_err
-    #
-    t2e_vals_by_run[run_number] = t2e_vals
-    t2e_errs_by_run[run_number] = t2e_fit_err
+    # t2r_vals_by_run[run_number] = t2r_vals
+    # t2r_errs_by_run[run_number] = t2r_fit_err
     # #
+    # t2e_vals_by_run[run_number] = t2e_vals
+    # t2e_errs_by_run[run_number] = t2e_fit_err
+    # # #
     # qfreq_vals_by_run[run_number] = q_freqs
     # qfreq_errs_by_run[run_number] = qspec_fit_err
     # qfreq_dates_by_run[run_number] = date_times_q_spec
@@ -894,38 +894,38 @@ for run_number in run_num_list:
 # t2e_std_values, t2e_mean_values = t2e_distribution_plots.plot(dates, t2e_vals, t2e_errs, show_legends)
 
 ############################################### Relative Error Histograms for Coherence Metrics ###################################
-t1_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
-    runs=run_num_list,
-    vals_by_run=t1_vals_by_run,
-    errs_by_run=t1_errs_by_run,
-    metric="T1",
-    bins=50,
-    show_median=True,
-    show_cut=False,
-    relative_error_cut=20
-)
-
-t2r_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
-    runs=run_num_list,
-    vals_by_run=t2r_vals_by_run,
-    errs_by_run=t2r_errs_by_run,
-    metric="T2R",
-    bins=50,
-    show_median=True,
-    show_cut=False,
-    relative_error_cut=20
-)
-
-t2e_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
-    runs=run_num_list,
-    vals_by_run=t2e_vals_by_run,
-    errs_by_run=t2e_errs_by_run,
-    metric="T2E",
-    bins=50,
-    show_median=True,
-    show_cut=False,
-    relative_error_cut=20
-)
+# t1_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
+#     runs=run_num_list,
+#     vals_by_run=t1_vals_by_run,
+#     errs_by_run=t1_errs_by_run,
+#     metric="T1",
+#     bins=50,
+#     show_median=True,
+#     show_cut=False,
+#     relative_error_cut=20
+# )
+#
+# t2r_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
+#     runs=run_num_list,
+#     vals_by_run=t2r_vals_by_run,
+#     errs_by_run=t2r_errs_by_run,
+#     metric="T2R",
+#     bins=50,
+#     show_median=True,
+#     show_cut=False,
+#     relative_error_cut=20
+# )
+#
+# t2e_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
+#     runs=run_num_list,
+#     vals_by_run=t2e_vals_by_run,
+#     errs_by_run=t2e_errs_by_run,
+#     metric="T2E",
+#     bins=50,
+#     show_median=True,
+#     show_cut=False,
+#     relative_error_cut=20
+# )
 
 # ############## 12: Save the Key Statistics for This Run to Compare Later #################################
 # May or may not still work. THis was added by Olivia and used to work before, but Arianna hasn't used it in a while.
@@ -957,16 +957,6 @@ t2e_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
 # comparing_runs.plot_decoherence_vs_run(skip_qubit_t2e=False, qubit_to_skip_t2e=0)
 # #compare median qubit freq to median decoherence by run number
 # comparing_runs.plot_decoherence_vs_qfreq()
-
-# # ############################################### 15: Qubit Temperature Plots ############################################
-# temps_class_obj = TempCalcAndPlots(list_of_all_qubits,figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs,
-#               fit_saved, signal, run_name, outerFolder)
-#
-# all_qubit_temps, all_qubit_times = temps_class_obj.run()
-# #
-# # #Grabbing only Q1 temperature data
-# q1_temp_times = all_qubit_times[0]
-# q1_temps = all_qubit_temps[0]
 #
 # # # ########################################## 16: Metrics Vs Temperature Plots ############################################
 # therm = GetThermData(f'/data/QICK_data/{run_name}/Thermometer_Data/')
@@ -1071,18 +1061,18 @@ t2e_relative_errs_by_run = t1_vs_time.plot_relative_error_histograms(
 
 #------------------------ New way for AB Paper, by Arianna -------------------------------------------
 ## Coherence box plots
-# boxwhisker_t1t2_per_qubit_vs_run(
-#     run_num_list,
-#     t1_vals_by_run=t1_vals_by_run,
-#     t2r_vals_by_run=t2r_vals_by_run,
-#     t2e_vals_by_run=t2e_vals_by_run,
-#     do_T1=True, do_T2R=False, do_T2E=False,
-#     ylims=(0, 130),
-#     yticks=np.arange(0, 131, 20),
-#     mode="separate",
-#     save_plt_path = "/home/acolonce/Documents/analysis/multirun/coherence" #cosmiqserver01
-#                     # '/data/QICK_data/multirun_analysis/coherence_analysis' #daq01
-# )
+boxwhisker_t1t2_per_qubit_vs_run(
+    run_num_list,
+    t1_vals_by_run=t1_vals_by_run,
+    t2r_vals_by_run=t2r_vals_by_run,
+    t2e_vals_by_run=t2e_vals_by_run,
+    do_T1=True, do_T2R=False, do_T2E=False,
+    ylims=(0, 130),
+    yticks=np.arange(0, 131, 20),
+    mode="separate",
+    save_plt_path = "/home/acolonce/Documents/analysis/multirun/coherence" #cosmiqserver01
+                    # '/data/QICK_data/multirun_analysis/coherence_analysis' #daq01
+)
 #
 # boxwhisker_t1t2_per_qubit_vs_run(
 #     run_num_list,
