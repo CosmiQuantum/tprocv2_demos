@@ -67,6 +67,7 @@ for run_number in run_num_list:
     if run_number == 10: # run 10
         process_shots_t1ge = False # the option exists for this run, but for analysis consistency w initial runs we keep it off unless necessary.
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False # not necessary this run. T1 h5 files contain both shots and avg IQ data
         run_name = 'run10/6transmon/round_robin_benchmark' # round_robin_benchmark, active_reset
         data_path =  f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
         plots_path =  "/home/acolonce/Documents/analysis/coherence" #cosmiqserver01
@@ -101,6 +102,7 @@ for run_number in run_num_list:
         print('(this is actually run 9d, we just label it run 9.3)')
         process_shots_t1ge = False # the option exists for this run, but for analysis consistency w initial runs we keep it off unless necessary.
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False  # not necessary this run. T1 h5 files contain both shots and avg IQ data
         run_name = 'run9d/6transmon/round_robin_benchmark' # round_robin_benchmark, active_reset
         data_path =  f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
         plots_path =  "/home/acolonce/Documents/analysis/coherence" #cosmiqserver01
@@ -158,6 +160,7 @@ for run_number in run_num_list:
         print('(this is actually run 9c, we just label it run 9.2)')
         process_shots_t1ge = False # the option exists for this run, but for analysis consistency w initial runs we keep it off unless necessary.
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False  # not necessary this run. T1 h5 files contain both shots and avg IQ data
         run_name = 'run9c/6transmon/round_robin_benchmark'
         data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
         plots_path = "/home/acolonce/Documents/analysis/coherence" #cosmiqserver01
@@ -213,6 +216,7 @@ for run_number in run_num_list:
     elif run_number == 9: # "9.0", this is run 9a. We did not take data in run 9b.
         process_shots_t1ge = False # the option exists for this run, but for analysis consistency w initial runs we keep it off unless necessary.
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False  # not necessary this run. T1 h5 files contain both shots and avg IQ data
         run_name = "run9/6transmon/round_robin_benchmark"
         data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
                     # f'/data/QICK_data/{run_name}' #daq01
@@ -313,8 +317,10 @@ for run_number in run_num_list:
                             "AB_paper_data_batch21_25dB_DACatten_noQ5/2026-04-27_13-07-15"]
 
     elif run_number == 8:
-        process_shots_t1ge = True
-        per_pt_errs_t1 = True
+        process_shots_t1ge = False
+        per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = True # some T1 h5 files do not contain avg IQ data in this run, only shots
+
         run_name = "run8/6transmon/round_robin"
         # 'run8/6transmon/round_robin/temperature_sweep_qubit_data'
         # 'run8/6transmon/round_robin/AB_paper_datadump_for_analysis'
@@ -334,7 +340,7 @@ for run_number in run_num_list:
             "ABpaperdata2ndbatch_21dB_DACatten_Q1to5/2025-10-23_00-49-28",  # only T1 shots, no T1 QICK-averaged IQ data
 
             "ABpaperdata3rdbatch_21dB_DACatten_Q1to5/2025-10-23_14-47-22",  # only T1 shots, no T1 QICK-averaged IQ data
-            # "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_not1shots/2025-10-24_01-41-30",  # no T1 shots saved, only QICK averaged IQ data. Leave commented out if you want to analyze shots only
+            "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_not1shots/2025-10-24_01-41-30",  # no T1 shots saved, only QICK averaged IQ data.
             "ABpaperdata3rdbatch_21dB_DACatten_Q1to5_t1shots_optional/2025-10-24_13-58-37", # From this point forward, both T1 shots and averaged IQ arrays were saved
             "ABpaperdata3rdbatch_21dB_DACatten_Q6_t1shots_optional/2025-10-27_14-15-40",
             "ABpaperdata3rdbatch_21dB_DACatten_Q6_t1shots_optional/2025-10-27_14-24-29",
@@ -372,6 +378,7 @@ for run_number in run_num_list:
     elif run_number == 7:
         process_shots_t1ge = False
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False  # Not used in this run. T1 h5 files contain only avg IQ data.
         run_name = 'run7/6transmon/round_robin_benchmark'
         data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
             # f'/data/QICK_data/{run_name}' #daq01
@@ -402,6 +409,8 @@ for run_number in run_num_list:
     elif run_number == 6:
         process_shots_t1ge = False
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False #Not used in this run. AB-paper/pre-SR T1 h5 files contain only avg IQ data. SR data contains only shots.
+
         run_name = 'run6/6transmon'
         data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
             #f'/data/QICK_data/{run_name}' #daq01
@@ -420,8 +429,8 @@ for run_number in run_num_list:
         "ge_round_robin_presciencerun_data/ge_coherence_data/2025-03-01",
         "ge_round_robin_presciencerun_data/ge_coherence_data/2025-03-02"]
 
-        # Science run data: can ONLY be found on CEPH!!
-        # If you want to process all "science run" data
+        ## All science run data (not intended for AB paper): can ONLY be found on CEPH!!
+        ## Only effective qubit temp data from this run is used for the AB paper.
         # "TLS_Comprehensive_Study/source_off_detuning_17MHz_Q1_substudy1/2025-05-15_14-47-38",
         # "TLS_Comprehensive_Study/source_off_detuning_17MHz_Q1_substudy1/2025-05-15_18-08-15",
         # "TLS_Comprehensive_Study/source_off_detuning_17MHz_Q1_substudy1/2025-05-15_22-02-12",
@@ -497,6 +506,7 @@ for run_number in run_num_list:
     elif run_number == 5:
         process_shots_t1ge = False
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False  # Not used in this run. T1 h5 files contain only avg IQ data.
         run_name = 'run5/6transmon/Official_Round_Robin_Data_run5/CoolDown_Dec9_to_Dec20'
         data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
             #f'/data/QICK_data/{run_name}' #daq01
@@ -520,6 +530,7 @@ for run_number in run_num_list:
     elif run_number == 4:
         process_shots_t1ge = False
         per_pt_errs_t1 = False
+        use_offline_if_no_qick_avg = False  # Not used in this run. T1 h5 files contain only avg IQ data.
         run_name = 'run4/6transmon/Official_run4_RR_Data_which_started_Nov21'
         data_path = f"/exp/cosmiq/data/QUIET/QICK_data/{run_name}" #CEPH
             #f'/data/QICK_data/{run_name}' #daq01
@@ -557,11 +568,18 @@ for run_number in run_num_list:
     t1_vs_time = T1VsTime(plots_path, figure_quality, final_figure_quality, tot_num_of_qubits, top_folder_dates, save_figs, fit_saved,
                      signal, run_name, FRIDGE, run_number, per_pt_errs = per_pt_errs_t1)
     #
-    # # For regular t1 data
-    if per_pt_errs_t1 and process_shots_t1ge: # this will only work if process_shots_t1ge is set to True too
-        date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs, res_lengths, rounds_t1 = t1_vs_time.run(return_errs=True, exp_extension = '_ge', process_shots = process_shots_t1ge, return_rnds = True, use_png_timestamps = use_png_timestamps)
+    # For regular t1 data
+    if process_shots_t1ge:
+        date_times_t1, t1_vals, t1_fit_err, I_per_pt_errs, Q_per_pt_errs, res_lengths, rounds_t1 = t1_vs_time.run(
+            return_errs=True, exp_extension="_ge", process_shots=True, return_rnds=True,
+            use_png_timestamps=use_png_timestamps, use_offline_if_no_qick_avg = use_offline_if_no_qick_avg)
+        if not per_pt_errs_t1:
+            I_per_pt_errs, Q_per_pt_errs = None, None
     else:
-        date_times_t1, t1_vals, t1_fit_err, res_lengths, rounds_t1 = t1_vs_time.run(return_errs=True, exp_extension = '_ge', return_rnds = True, use_png_timestamps = use_png_timestamps)
+        date_times_t1, t1_vals, t1_fit_err, res_lengths, rounds_t1 = t1_vs_time.run(
+            return_errs=True, exp_extension="_ge", process_shots=False, return_rnds=True,
+            use_png_timestamps=use_png_timestamps, use_offline_if_no_qick_avg = use_offline_if_no_qick_avg)
+        I_per_pt_errs, Q_per_pt_errs = None, None
 
     # # For active reset t1 data
     # if per_pt_errs_t1 and process_shots_t1ge:  # only works if process_shots_t1ge is True

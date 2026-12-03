@@ -263,7 +263,8 @@ class T1VsTime:
         print(f"[WARN] Could not find res_length in any config file in: {configs_dir}")
         return np.nan
 
-    def run(self, return_errs = False, exp_extension='', process_shots = False, use_png_timestamps = False, return_rnds = False):
+    def run(self, return_errs = False, exp_extension='', process_shots = False, use_png_timestamps = False, return_rnds = False,
+                    use_offline_if_no_qick_avg = False):
         import datetime
 
         if use_png_timestamps:
@@ -356,16 +357,20 @@ class T1VsTime:
                             print(f"Skipping data for {date} (excluded date)")
                             continue
 
-                        # run 8 patch to include a dataset with no saved shots
-                        if folder_date == "2025-10-24_01-41-30":  # don't change for QUIET analysis, make more general in the future though
-                            process_shots = False
+                        # Reset to the original processing preference for each dataset
+                        process_shots_current = process_shots
 
-                        if date < cutoff_dt:
-                            # before 2025-10-24_13-58-37: shots were saved under 'I' and 'Q'
-                            I_key, Q_key = 'I', 'Q'
-                        else:
-                            # on/after the cutoff: shots were saved under 'Ishots' and 'Qshots'
-                            I_key, Q_key = 'Ishots', 'Qshots'
+                        # Handle Run 8 exceptions
+                        if self.run_number == 8 and self.fridge.upper() == "QUIET":
+                            if os.path.basename(folder_date.rstrip("/")) == "2025-10-24_01-41-30":
+                                process_shots_current = False  # QICK averages only
+                            elif date < cutoff_dt:
+                                process_shots_current = process_shots or use_offline_if_no_qick_avg
+                                if not process_shots_current:
+                                    continue  # Skip shots-only data
+
+                        # H5 keys containing raw IQ shots
+                        I_key, Q_key = ('I', 'Q') if date < cutoff_dt else ('Ishots', 'Qshots')
 
                         if (self.run_number == 4 or self.run_number == 5
                             or (self.run_number == 6 and ("2025-02-21" in folder_date or "2025-02-22" in folder_date))):
@@ -380,7 +385,7 @@ class T1VsTime:
                             res_length = float(syst_cfg.get("res_length", np.nan))
 
                         # --- make per-shot data compatible with per-delay fitting --------------------------------
-                        if process_shots:
+                        if process_shots_current:
                             # --- process IQ shots and turn them into IQ arrays (using Arianna's func, not QICK) --------------------------------
                             print("Processing shots...")
 
