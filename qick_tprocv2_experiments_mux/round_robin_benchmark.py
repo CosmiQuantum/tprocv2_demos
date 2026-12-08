@@ -36,7 +36,7 @@ from analysis_014_temp_calcsandplots_cosmiqgpvm import SSFTempCalcAndPlots
 ################################################ Run Configurations ####################################################
 st = time.time()
 
-n = 100 # number of rounds
+n = 1 # number of rounds
 use_iminuit_instead = True # for fitting, curve fit when False, iminuit when True
 pre_optimize = False # ignore
 freq_offset_steps = 10 # ignore
@@ -82,8 +82,8 @@ substudy_txt_notes = ('Qubit environment is still cooling.\n')
 
 # set which of the following you'd like to run to 'True'
 
-run_flags = {"tof": False, "res_spec": True, "q_spec": False, "rabi": False, "ss": False,
-             "ef_res_spec": False, "ss_gef": False, "ef_q_spec": False,
+run_flags = {"tof": False, "res_spec": True, "q_spec": True, "rabi": True, "ss": True,
+             "ef_res_spec": False, "ss_gef": False, "ef_q_spec": False, # gef SSF is not to be used
              "rabi_pop_meas": False, "ef_Rabi": False, "t1": False, "t2r": False, "t2e": False}
 
 # For 25dB DAC
@@ -111,7 +111,7 @@ meas_time_RR = {}
 ################################################ Data Saving Setup ##################################################
 # Folders
 study = 'round_robin_benchmark'
-sub_study = 'res_spec_overnight_not_opt'
+sub_study = 'qubit_checkouts'
 data_set = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
 if not os.path.exists(f"/data/QICK_data/{run_name}/"):
@@ -330,17 +330,17 @@ while j < n:
 
                 if QubitIndex == 3:
                     increase_qubit_reps_qspec = True
-                    qspecge_increase_reps_to = 1500
+                    qspecge_increase_reps_to = 1600
                 #     # increase_qspec_rounds = True
                 #     # increase_qspec_rounds_to = 3
                 #
                 if QubitIndex == 2:
                     increase_qubit_reps_qspec = True
-                    qspecge_increase_reps_to = 1500
+                    qspecge_increase_reps_to = 1600
 
                 if QubitIndex == 1:
                     increase_qubit_reps_qspec = True
-                    qspecge_increase_reps_to = 1500
+                    qspecge_increase_reps_to = 1600
 
                 # if QubitIndex == 0:
                 #     increase_qubit_reps_qspec = True

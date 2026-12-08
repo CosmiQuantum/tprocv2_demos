@@ -4,7 +4,7 @@ FRIDGE = "QUIET"  # change to "NEXUS" as needed
 
 if FRIDGE == "QUIET":
     VNA_res = np.array([6237.461, 6297.985, 6359.390, 6429.245, 6495.570,6564.350]) # run 11a: 6236.261, 6296.815, 6358.100, 6428.105, 6494.250,6563.060
-    VNA_qubit = np.array([4233.85, 3862.62, 4205.25, 4518.66, 4525.54, 5071.19])  # run 9d: 4228.49, 3852.44, 4201.92, 4506.32, 4518.33, 5054.72
+    VNA_qubit = np.array([4245.55, 3870.28, 4215.34, 4525.62, 4536.34, 5075.97])  # run 11a: 4233.85, 3862.62, 4205.25, 4518.66, 4525.54, 5071.19
     ef_qfreqs = np.array([4059.98, 3674.86, 4030.90, 4347.03, 4350.37, 4903.91]) # Qubit freqs e/f Transition, run 9c: 4055.94, 3675.69, 4022.54, 4329.42, 4343.53, 4886.5
     fh_qfreqs = np.array([3820.97, 3450.85, 3798.97, 4110, 4660, 4660.28]) # Qubit freqs f/h Transition, old run
     two_photon_qfreqs=np.array([4107.61, 3739.36, 4086.36, 4388.34, 4399.3, 4933.52]) # qubit freqs, two photon peak between ge and ef qubit freqs, old run
