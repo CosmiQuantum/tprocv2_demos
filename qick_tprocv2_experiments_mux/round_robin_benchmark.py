@@ -36,7 +36,7 @@ from analysis_014_temp_calcsandplots_cosmiqgpvm import SSFTempCalcAndPlots
 ################################################ Run Configurations ####################################################
 st = time.time()
 
-n = 1 # number of rounds
+n = 100 # number of rounds
 use_iminuit_instead = True # for fitting, curve fit when False, iminuit when True
 pre_optimize = False # ignore
 freq_offset_steps = 10 # ignore
@@ -51,7 +51,7 @@ signal = 'None'  # 'I', or 'Q' depending on where the signal is (after optimizat
 save_figs = True  # save plots for everything as you go along the RR script?
 live_plot = False  # Not currently working in this branch. for live plotting do "visdom" in comand line and then open http://localhost:8097/ on firefox
 fit_data = True  # fit the data here and save or plot the fits?
-save_data_h5 = False  # save all of the data to h5 files?
+save_data_h5 = True  # save all of the data to h5 files?
 
 verbose = True  # print everything to the console in real time, good for debugging, bad for memory
 qick_verbose = True  # qick verbose prints the progress bar for each qick experiment as it is happening (the red bar that fills out as more experiment rounds/reps are being done)
@@ -73,16 +73,16 @@ save_shots_t2e = True
 save_shots_qspec_ef = True
 save_shots_rspec_ef = True
 
-Qs_to_look_at = [4,5] # only list the qubits you want to do the RR for.
+Qs_to_look_at = [0,1,2,3,4,5] # only list the qubits you want to do the RR for.
 
 # Data saving info
-run_name = 'run11'
+run_name = 'run11b'
 device_name = '6transmon'
 substudy_txt_notes = ('Qubit environment is still cooling.\n')
 
 # set which of the following you'd like to run to 'True'
 
-run_flags = {"tof": True, "res_spec": True, "q_spec": False, "rabi": False, "ss": False,
+run_flags = {"tof": False, "res_spec": True, "q_spec": False, "rabi": False, "ss": False,
              "ef_res_spec": False, "ss_gef": False, "ef_q_spec": False,
              "rabi_pop_meas": False, "ef_Rabi": False, "t1": False, "t2r": False, "t2e": False}
 
@@ -111,7 +111,7 @@ meas_time_RR = {}
 ################################################ Data Saving Setup ##################################################
 # Folders
 study = 'round_robin_benchmark'
-sub_study = 'resonator_checkouts'
+sub_study = 'res_spec_overnight_not_opt'
 data_set = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
 if not os.path.exists(f"/data/QICK_data/{run_name}/"):

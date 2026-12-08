@@ -54,9 +54,6 @@ class ResonanceSpectroscopy:
 
         self.exp_cfg = expt_cfg[self.expt_name]
 
-        if self.increase_res_reps:
-            self.exp_cfg['reps'] = self.increase_res_reps_to
-
         if unmasking_resgain:
             self.exp_cfg["list_of_all_qubits"] = [QubitIndex]
 
@@ -66,6 +63,10 @@ class ResonanceSpectroscopy:
         if experiment is not None:
             self.q_config = all_qubit_state(experiment, self.number_of_qubits)
             self.config = {**self.q_config[self.Qubit], **self.exp_cfg}
+
+            if self.increase_res_reps:
+                self.config['reps'] = self.increase_res_reps_to
+
             self.logger.info(f'Q {self.QubitIndex + 1} Round {self.round_num} Res Spec configuration: {self.config}')
             if self.verbose: print(f'Q {self.QubitIndex + 1} Round {self.round_num} Res Spec configuration: ', self.config)
 
@@ -86,8 +87,8 @@ class ResonanceSpectroscopy:
 
         for index, f in enumerate(tqdm(fpts)):
             self.config["res_freq_ge"] = fcenter + f
-            prog = SingleToneSpectroscopyProgram(self.experiment.soccfg, reps=self.exp_cfg["reps"], final_delay=self.config['relax_delay'], cfg=self.config)
-            iq_list = prog.acquire(self.experiment.soc, soft_avgs=self.exp_cfg["rounds"], progress=self.qick_verbose)
+            prog = SingleToneSpectroscopyProgram(self.experiment.soccfg, reps=self.config["reps"], final_delay=self.config['relax_delay'], cfg=self.config)
+            iq_list = prog.acquire(self.experiment.soc, soft_avgs=self.config["rounds"], progress=self.qick_verbose)
 
             if self.save_shots:
                 raw_0 = prog.get_raw()
