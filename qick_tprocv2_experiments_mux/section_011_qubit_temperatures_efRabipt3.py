@@ -36,6 +36,7 @@ class Temps_EFAmpRabiExperiment:
         self.experiment = experiment
         self.list_of_all_qubits = list_of_all_qubits
         self.logger = logger if logger is not None else logging.getLogger("custom_logger_for_rr_only")
+        self.experiment.soc.reset_gens()
 
         if unmasking_resgain:
             self.exp_cfg["list_of_all_qubits"] = [QubitIndex]

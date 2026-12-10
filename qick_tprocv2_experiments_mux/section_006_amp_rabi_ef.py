@@ -35,6 +35,7 @@ class EF_AmplitudeRabiExperiment:
         self.projective_readout_pulse_len_us = projective_readout_pulse_len_us
         self.time_between_projective_readout_pulses = time_between_projective_readout_pulses
         self.logger = logger if logger is not None else logging.getLogger("custom_logger_for_rr_only")
+        self.experiment.soc.reset_gens()
 
         if unmasking_resgain:
             self.exp_cfg["list_of_all_qubits"] = [QubitIndex]

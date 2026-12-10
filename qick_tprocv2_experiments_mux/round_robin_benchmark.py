@@ -73,7 +73,7 @@ save_shots_t2e = True
 save_shots_qspec_ef = True
 save_shots_rspec_ef = True
 
-Qs_to_look_at = [0,1,2,3,4,5] # only list the qubits you want to do the RR for.
+Qs_to_look_at = [5] # only list the qubits you want to do the RR for.
 
 # Data saving info
 run_name = 'run11b'
@@ -82,14 +82,15 @@ substudy_txt_notes = ('Qubit environment is still cooling.\n')
 
 # set which of the following you'd like to run to 'True'
 
-run_flags = {"tof": False, "res_spec": True, "q_spec": True, "rabi": True, "ss": True,
-             "ef_res_spec": False, "ss_gef": False, "ef_q_spec": False, # gef SSF is not to be used
-             "rabi_pop_meas": False, "ef_Rabi": False, "t1": False, "t2r": False, "t2e": False}
+run_flags = {"tof": False, "res_spec": True, "q_spec": True, "rabi": True, "ss": False,
+             "ef_res_spec": True, "ss_gef": False, "ef_q_spec": True, # gef SSF is not to be used
+             "rabi_pop_meas": True, "ef_Rabi": False, "t1": False, "t2r": False, "t2e": False}
 
 # For 25dB DAC
-res_leng_vals = [5.3, 8.0, 8.7, 8.8, 5.7, 5.48]
-res_gain = [0.811, 0.23, 0.345, 0.36, 0.73, 0.841]
-freq_offsets =[0,0,0,0,0,0]
+res_leng_vals = [5.0, 9.0, 8.0, 8.8, 7.0, 5.5]
+res_gain = [0.8111, 0.2125, 0.342, 0.36, 0.775, 0.78]
+freq_offsets =[-0.0867,0.0800,0,0,-0.17,0]
+
 
 #DO NOT CHANGE THESE: They are flags to keep track of what happened in RR along the way
 ef_res_any = False # did ef res spec run succesfully for any of the qubits?
@@ -111,7 +112,7 @@ meas_time_RR = {}
 ################################################ Data Saving Setup ##################################################
 # Folders
 study = 'round_robin_benchmark'
-sub_study = 'qubit_checkouts'
+sub_study = 'ef_qubit_checkouts'
 data_set = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
 if not os.path.exists(f"/data/QICK_data/{run_name}/"):
@@ -544,9 +545,15 @@ while j < n:
                     reduce_rlx_delay_efrspec = False
                     reduce_rlx_delay_efrspec_to = None
 
+                    if QubitIndex == 1:
+                        increase_efres_reps = True
+                        increase_efres_reps_to = 1000
+                    if QubitIndex == 1:
+                        increase_efres_reps = True
+                        increase_efres_reps_to = 1000
                     if QubitIndex == 3:
                         increase_efres_reps = True
-                        increase_efres_reps_to = 400
+                        increase_efres_reps_to = 1000
                     #
                     # if QubitIndex == 4:
                     #     increase_efres_reps = True

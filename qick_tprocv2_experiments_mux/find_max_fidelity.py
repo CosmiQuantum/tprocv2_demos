@@ -6,7 +6,7 @@ import datetime
 
 # Directory where your HDF5 files are stored
 #For QUIET
-outerFolder = "/data/QICK_data/run10/6transmon/readout_optimization/opt_newBox_allQs_wfilters/2026-10-21_22-38-35/study_data/Data_h5/2D_Gain_Freq_Sweeps"
+outerFolder =  "/data/QICK_data/run11b/6transmon/readout_optimization/initial_opt/2026-12-09_22-54-01/study_data/Data_h5/2D_Gain_Freq_Sweeps"
 print('For files inside: ', outerFolder)
 
 def find_max_fidelity(file_path):
@@ -118,7 +118,7 @@ def find_configurations_below_threshold(file_path, threshold):
     return valid_configurations
 
 # Now getting results
-punchout_thresholds =  [0.826, 0.9, 1.0, 0.6219, 0.825, 1.0]
+punchout_thresholds =  [0.826, 0.25, 0.35, 0.45, 0.825, 1.0]
 for qubit_index in range(1, 7):
     file_pattern = os.path.join(outerFolder, f"*_Qubit_{qubit_index}_*.h5")
     file_list = glob.glob(file_pattern)
